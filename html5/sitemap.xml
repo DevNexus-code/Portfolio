@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://your-domain.example/index.html</loc>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://your-domain.example/projects/edunex-student-staff-management.html</loc>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://your-domain.example/projects/ai-budget-utilization-monitoring.html</loc>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://your-domain.example/projects/smart-password-security-lab.html</loc>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://your-domain.example/projects/google-menswear-ecommerce-pos.html</loc>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://your-domain.example/projects/ai-tamil-speech-recognition.html</loc>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://your-domain.example/projects/jarvis-ecommerce.html</loc>
+    <priority>0.75</priority>
+  </url>
+</urlset>
