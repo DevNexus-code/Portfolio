@@ -40,6 +40,9 @@ yarn-error.log*
 # local workspace portfolio store
 /.portfolio-data/
 
+# netlify
+.netlify
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
