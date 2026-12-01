@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
+import { FirebaseAdminLogin } from "@/components/admin/FirebaseAdminLogin";
 import { getAdminSession } from "@/lib/auth/admin";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
@@ -25,15 +26,19 @@ async function AdminLoginContent({
     getAdminSession(),
   ]);
 
-  if (session.configured && session.user && session.adminUser) {
-    redirect("/admin");
+  if (session.configured && session.adminUser) {
+    redirect("/control-room");
   }
 
+  const supabaseConfigured = isSupabaseConfigured();
+
   return (
-    <AdminLoginForm
-      supabaseConfigured={isSupabaseConfigured()}
-      reason={reason}
-    />
+    <div className="w-full max-w-md space-y-5">
+      <FirebaseAdminLogin reason={reason} />
+      {supabaseConfigured && (
+        <AdminLoginForm supabaseConfigured={true} reason={reason} />
+      )}
+    </div>
   );
 }
 
@@ -43,7 +48,7 @@ export default function AdminLoginPage({
   searchParams: Promise<{ reason?: string }>;
 }) {
   return (
-    <main className="nexus-grid-bg flex min-h-screen flex-col items-center justify-center bg-[#080B12] px-4 py-12">
+    <main className="portfolio-grid flex min-h-screen flex-col items-center justify-center bg-[#080B12] px-4 py-12">
       <div className="mb-6 w-full max-w-md">
         <Link
           href="/"

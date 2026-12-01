@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { verifyAdminApiRequest } from "@/lib/auth/admin";
 import { fetchGitHubPublicData, isValidGitHubUsername } from "@/lib/github";
+import { readLocalStore, updateLocalStore } from "@/lib/local-portfolio-store";
 
 export async function POST(request: NextRequest) {
   const auth = await verifyAdminApiRequest();
@@ -16,11 +18,16 @@ export async function POST(request: NextRequest) {
     body = {};
   }
 
-  const { data: profileRow } = await auth.supabase
-    .from("profiles")
-    .select("id, github_username, github_verified")
-    .eq("slug", "primary")
-    .maybeSingle();
+  const localSnapshot = auth.supabase ? null : await readLocalStore();
+  const profileRow = auth.supabase
+    ? (
+        await auth.supabase
+          .from("profiles")
+          .select("id, github_username, github_verified")
+          .eq("slug", "primary")
+          .maybeSingle()
+      ).data
+    : localSnapshot?.profile;
 
   const username =
     body.username?.trim() || profileRow?.github_username?.trim() || "";
@@ -46,9 +53,15 @@ export async function POST(request: NextRequest) {
       : Boolean(profileRow?.github_verified);
 
   // Fetch existing overrides so manual descriptions and visibility flags are preserved
-  const { data: existingRows } = await auth.supabase
-    .from("github_repos")
-    .select("full_name, override_description, is_visible, is_featured, linked_project_id");
+  const existingRows = auth.supabase
+    ? (
+        await auth.supabase
+          .from("github_repos")
+          .select(
+            "full_name, override_description, is_visible, is_featured, linked_project_id"
+          )
+      ).data
+    : localSnapshot?.githubRepos;
 
   const existingMap = new Map(
     (existingRows ?? []).map((row) => [row.full_name, row])
@@ -79,33 +92,53 @@ export async function POST(request: NextRequest) {
     };
   });
 
-  if (upsertPayload.length > 0) {
-    const { error: upsertError } = await auth.supabase
-      .from("github_repos")
-      .upsert(upsertPayload, { onConflict: "full_name" });
+  if (auth.supabase) {
+    if (upsertPayload.length > 0) {
+      const { error: upsertError } = await auth.supabase
+        .from("github_repos")
+        .upsert(upsertPayload, { onConflict: "full_name" });
 
-    if (upsertError) {
-      return NextResponse.json(
-        { error: `Failed to store synced repositories: ${upsertError.message}` },
-        { status: 500 }
-      );
+      if (upsertError) {
+        return NextResponse.json(
+          { error: `Failed to store synced repositories: ${upsertError.message}` },
+          { status: 500 }
+        );
+      }
     }
-  }
 
-  if (profileRow?.id) {
-    await auth.supabase
-      .from("profiles")
-      .update({
+    if (profileRow?.id) {
+      await auth.supabase
+        .from("profiles")
+        .update({
+          github_username: result.profile.login,
+          github_profile_url: result.profile.html_url,
+          github_verified: ownershipVerified,
+        })
+        .eq("id", profileRow.id);
+    }
+  } else {
+    await updateLocalStore((state) => {
+      const prevIds = new Map(
+        state.githubRepos.map((row) => [row.full_name, row.id])
+      );
+      state.githubRepos = upsertPayload.map((row) => ({
+        ...row,
+        id: prevIds.get(row.full_name) ?? randomUUID(),
+      }));
+      state.profile = {
+        ...state.profile,
         github_username: result.profile.login,
         github_profile_url: result.profile.html_url,
         github_verified: ownershipVerified,
-      })
-      .eq("id", profileRow.id);
+        updated_at: new Date().toISOString(),
+      };
+    });
   }
 
   revalidateTag("portfolio", "max");
   revalidatePath("/");
   revalidatePath("/admin");
+  revalidatePath("/control-room");
 
   return NextResponse.json({
     ok: true,

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <rect width="800" height="450" fill="#080B12"/>
+  <circle cx="200" cy="110" r="200" fill="#9270FF" fill-opacity="0.15"/>
+  <circle cx="620" cy="340" r="220" fill="#39DDF5" fill-opacity="0.12"/>
+  <rect x="66" y="54" width="668" height="342" rx="18" fill="#101622" stroke="#9270FF" stroke-opacity="0.3" stroke-width="1.5"/>
+  <!-- Storefront Catalog Cards -->
+  <rect x="94" y="84" width="388" height="282" rx="14" fill="#141C2A" stroke="#94B3D6" stroke-opacity="0.18"/>
+  <text x="116" y="114" fill="#39DDF5" font-family="monospace" font-size="11">STOREFRONT CATALOG</text>
+  <rect x="116" y="132" width="106" height="128" rx="10" fill="#1B2538" stroke="#39DDF5" stroke-opacity="0.25"/>
+  <rect x="234" y="132" width="106" height="128" rx="10" fill="#1B2538" stroke="#9270FF" stroke-opacity="0.25"/>
+  <rect x="352" y="132" width="108" height="128" rx="10" fill="#1B2538" stroke="#94B3D6" stroke-opacity="0.2"/>
+  <path d="M150 166L169 154L188 166V214H150V166Z" stroke="#39DDF5" stroke-width="2"/>
+  <path d="M268 166L287 154L306 166V214H268V166Z" stroke="#C4B5FD" stroke-width="2"/>
+  <path d="M386 166L406 154L426 166V214H386V166Z" stroke="#9AA7B8" stroke-width="2"/>
+  <rect x="116" y="280" width="344" height="64" rx="10" fill="#0B101B" stroke="#39DDF5" stroke-opacity="0.22"/>
+  <text x="136" y="308" fill="#F4F7FB" font-family="sans-serif" font-weight="700" font-size="14">RAZORPAY CHECKOUT &amp; PICKUP OTP</text>
+  <text x="136" y="328" fill="#9AA7B8" font-family="monospace" font-size="11">LOYALTY POINTS · INVENTORY ANALYTICS</text>
+  <!-- POS Receipt Panel -->
+  <rect x="502" y="84" width="204" height="282" rx="14" fill="#141C2A" stroke="#39DDF5" stroke-opacity="0.32"/>
+  <text x="524" y="114" fill="#C4B5FD" font-family="monospace" font-size="11">POS INVOICE</text>
+  <line x1="524" y1="132" x2="684" y2="132" stroke="#94B3D6" stroke-opacity="0.18"/>
+  <rect x="524" y="150" width="156" height="12" rx="3" fill="#1B2538"/>
+  <rect x="524" y="176" width="128" height="12" rx="3" fill="#1B2538"/>
+  <rect x="524" y="202" width="144" height="12" rx="3" fill="#1B2538"/>
+  <line x1="524" y1="242" x2="684" y2="242" stroke="#94B3D6" stroke-opacity="0.18" stroke-dasharray="4 4"/>
+  <rect x="524" y="264" width="160" height="36" rx="8" fill="#39DDF5" fill-opacity="0.16" stroke="#39DDF5" stroke-opacity="0.45"/>
+  <text x="550" y="287" fill="#39DDF5" font-family="monospace" font-size="12">PDF GENERATED</text>
+  <text x="524" y="334" fill="#10B981" font-family="monospace" font-size="11">VERIFIED POS BILLING</text>
+</svg>

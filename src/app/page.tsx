@@ -34,23 +34,15 @@ export default async function HomePage() {
     jobTitle: data.profile.designation,
     url: baseUrl,
     email: `mailto:${data.profile.email}`,
-    address: [
-      {
-        "@type": "PostalAddress",
-        addressLocality: "Bengaluru",
-        addressRegion: "Karnataka",
-        addressCountry: "IN",
-      },
-      {
-        "@type": "PostalAddress",
-        addressLocality: "Tirupattur",
-        addressRegion: "Tamil Nadu",
-        addressCountry: "IN",
-      },
-    ],
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Tirupattur",
+      addressRegion: "Tamil Nadu",
+      addressCountry: "IN",
+    },
     alumniOf: {
       "@type": "CollegeOrUniversity",
-      name: "Government Arts and Science College, Tirupattur (Thiruvalluvar University)",
+      name: "Government Arts And Science College, Tirupattur (Thiruvalluvar University)",
     },
     knowsAbout: data.skills.map((s) => s.name),
     sameAs: sameAsLinks,

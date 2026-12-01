@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { FirebaseAnalytics } from "@/components/analytics/FirebaseAnalytics";
 import { getPortfolioData } from "@/lib/portfolio-data";
 import { getSiteUrl } from "@/lib/supabase/config";
 import "./globals.css";
@@ -55,7 +56,7 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       locale: "en_IN",
       url: baseUrl,
-      siteName: `${profile.brand_name} — ${profile.full_name}`,
+      siteName: `${profile.full_name} — ${profile.designation}`,
       title,
       description,
       images: siteSettings.og_image_url
@@ -89,6 +90,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to main content
         </a>
         {children}
+        <FirebaseAnalytics />
       </body>
     </html>
   );

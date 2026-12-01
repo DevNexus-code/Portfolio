@@ -83,14 +83,15 @@ export async function GET(request: NextRequest) {
     }
 
     return await serveApprovedMegaFileResponse(request, handle, "preview");
-  } catch {
+  } catch (err) {
+    console.error("[api/resume] error:", err instanceof Error ? err.message : err);
     if (isPreview) {
       return NextResponse.json(
-        { error: "Unable to load resume preview from MEGA Cloud right now." },
+        { error: "Unable to load resume preview right now." },
         { status: 502 }
       );
     }
-    return new Response("Unable to download resume from MEGA Cloud right now.", {
+    return new Response("Unable to download resume right now.", {
       status: 502,
     });
   }

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { verifyAdminApiRequest } from "@/lib/auth/admin";
+import { saveLocalUploadedMedia } from "@/lib/local-portfolio-store";
 import {
   ALLOWED_IMAGE_MIME_TYPES,
   ALLOWED_RESUME_MIME_TYPES,
@@ -84,6 +85,31 @@ export async function POST(request: NextRequest) {
 
   const cleanName = sanitizeUploadFilename(file.name);
   const objectPath = `${kindRaw}/${Date.now()}-${randomUUID().slice(0, 8)}-${cleanName}`;
+
+  if (!auth.supabase) {
+    try {
+      const publicUrl = await saveLocalUploadedMedia(objectPath, bytes);
+      return NextResponse.json(
+        {
+          ok: true,
+          url: publicUrl,
+          path: objectPath,
+          filename: file.name,
+        },
+        { status: 201 }
+      );
+    } catch (err) {
+      return NextResponse.json(
+        {
+          error:
+            err instanceof Error
+              ? err.message
+              : "Unable to persist uploaded asset in workspace storage.",
+        },
+        { status: 500 }
+      );
+    }
+  }
 
   const { error: uploadError } = await auth.supabase.storage
     .from("portfolio-media")

@@ -27,15 +27,19 @@ export function ProjectCard({ project }: ProjectCardProps) {
 
   return (
     <article className="nexus-card nexus-card-interactive group flex h-full flex-col overflow-hidden rounded-xl">
-      {/* 4. Project Preview Image (shows actual project screenshot or clean structured slot) */}
-      <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[#94B3D6]/12 bg-[#0B101B]">
+      {/* 4. Project Preview Image (shows project-type visual preview or structured showcase) */}
+      <Link
+        href={`/projects/${project.slug}`}
+        className="relative block aspect-[16/9] w-full overflow-hidden border-b border-[#94B3D6]/12 bg-[#0B101B]"
+      >
         {previewImage ? (
           <Image
             src={previewImage}
-            alt={`${project.title} preview screenshot`}
+            alt={`${project.title} preview visual`}
             fill
+            unoptimized={previewImage.endsWith(".svg")}
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+            className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         ) : (
           <div className="nexus-grid-bg relative flex h-full w-full flex-col justify-between p-5">
@@ -68,7 +72,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
             </div>
           </div>
         )}
-      </div>
+      </Link>
 
       <div className="flex flex-1 flex-col p-6">
         {/* 1. Project Name */}
@@ -154,11 +158,9 @@ export function ProjectCard({ project }: ProjectCardProps) {
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
 
-            {!safeDemoUrl && !safeGithubUrl && (
-              <span className="font-mono-tech text-[10px] text-[#9AA7B8]">
-                Links: GitHub Pages / Vercel Ready
-              </span>
-            )}
+            <span className="font-mono-tech text-[10px] text-[#9AA7B8]">
+              {project.category}
+            </span>
           </div>
         </div>
       </div>

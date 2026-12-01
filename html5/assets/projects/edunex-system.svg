@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <rect width="800" height="450" fill="#080B12"/>
+  <defs>
+    <radialGradient id="g1" cx="0.2" cy="0.2" r="0.8">
+      <stop offset="0%" stop-color="#39DDF5" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#080B12" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g2" cx="0.85" cy="0.8" r="0.7">
+      <stop offset="0%" stop-color="#9270FF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#080B12" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#g1)"/>
+  <rect width="800" height="450" fill="url(#g2)"/>
+  <path d="M0 90H800M0 180H800M0 270H800M0 360H800M160 0V450M320 0V450M480 0V450M640 0V450" stroke="#94B3D6" stroke-opacity="0.06"/>
+  <!-- Sidebar Portal Frame -->
+  <rect x="64" y="54" width="672" height="342" rx="18" fill="#101622" stroke="#39DDF5" stroke-opacity="0.28" stroke-width="1.5"/>
+  <rect x="64" y="54" width="164" height="342" rx="18" fill="#0B101B"/>
+  <rect x="86" y="84" width="104" height="14" rx="4" fill="#39DDF5" fill-opacity="0.75"/>
+  <rect x="86" y="124" width="116" height="28" rx="7" fill="#39DDF5" fill-opacity="0.16" stroke="#39DDF5" stroke-opacity="0.35"/>
+  <rect x="86" y="164" width="116" height="24" rx="6" fill="#141C2A"/>
+  <rect x="86" y="198" width="116" height="24" rx="6" fill="#141C2A"/>
+  <rect x="86" y="232" width="116" height="24" rx="6" fill="#141C2A"/>
+  <rect x="86" y="266" width="116" height="24" rx="6" fill="#141C2A"/>
+  <!-- Academic KPI Cards -->
+  <rect x="252" y="80" width="144" height="78" rx="12" fill="#141C2A" stroke="#39DDF5" stroke-opacity="0.3"/>
+  <text x="270" y="106" fill="#39DDF5" font-family="monospace" font-size="11">7-TIER RBAC</text>
+  <text x="270" y="138" fill="#F4F7FB" font-family="sans-serif" font-weight="700" font-size="22">ACTIVE</text>
+  <rect x="412" y="80" width="144" height="78" rx="12" fill="#141C2A" stroke="#9270FF" stroke-opacity="0.35"/>
+  <text x="430" y="106" fill="#C4B5FD" font-family="monospace" font-size="11">ATTENDANCE</text>
+  <text x="430" y="138" fill="#F4F7FB" font-family="sans-serif" font-weight="700" font-size="22">LEDGER</text>
+  <rect x="572" y="80" width="140" height="78" rx="12" fill="#141C2A" stroke="#94B3D6" stroke-opacity="0.22"/>
+  <text x="590" y="106" fill="#9AA7B8" font-family="monospace" font-size="11">TIMETABLE</text>
+  <text x="590" y="138" fill="#39DDF5" font-family="sans-serif" font-weight="700" font-size="22">SYNC</text>
+  <!-- Timetable / Grade Grid -->
+  <rect x="252" y="178" width="460" height="190" rx="12" fill="#141C2A" stroke="#94B3D6" stroke-opacity="0.18"/>
+  <line x1="276" y1="220" x2="688" y2="220" stroke="#94B3D6" stroke-opacity="0.15"/>
+  <rect x="276" y="194" width="120" height="10" rx="3" fill="#F4F7FB" fill-opacity="0.7"/>
+  <rect x="276" y="242" width="188" height="22" rx="6" fill="#39DDF5" fill-opacity="0.18"/>
+  <rect x="480" y="242" width="110" height="22" rx="6" fill="#9270FF" fill-opacity="0.22"/>
+  <rect x="606" y="242" width="82" height="22" rx="6" fill="#39DDF5" fill-opacity="0.26"/>
+  <rect x="276" y="278" width="220" height="22" rx="6" fill="#1B2538"/>
+  <rect x="512" y="278" width="176" height="22" rx="6" fill="#1B2538"/>
+  <rect x="276" y="314" width="150" height="22" rx="6" fill="#9270FF" fill-opacity="0.18"/>
+  <rect x="442" y="314" width="246" height="22" rx="6" fill="#1B2538"/>
+</svg>

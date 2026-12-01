@@ -1,6 +1,11 @@
 import { createHash } from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
 import { Readable } from "node:stream";
-import { File as MegaFile, Storage as MegaStorage } from "megajs";
+import {
+  File as MegaFile,
+  Storage as MegaStorage,
+} from "megajs/dist/main.node-es.mjs";
 import {
   classifyMegaFileCategory,
   getFileExtension,
@@ -54,7 +59,20 @@ interface EnvCatalogCache {
 }
 
 let envCache: EnvCatalogCache | null = null;
-const assetBufferCache = new Map<string, { data: Buffer; expiresAt: number }>();
+const globalForMega = globalThis as unknown as {
+  __portfolioMegaAssetCache?: Map<string, { data: Buffer; expiresAt: number }>;
+  __portfolioMegaSession?: {
+    key: string;
+    promise: Promise<MegaStorage>;
+    expiresAt: number;
+  } | null;
+};
+const assetBufferCache =
+  globalForMega.__portfolioMegaAssetCache ??
+  (globalForMega.__portfolioMegaAssetCache = new Map<
+    string,
+    { data: Buffer; expiresAt: number }
+  >());
 const MAX_IN_MEMORY_ASSET_BYTES = 12 * 1024 * 1024; // 12 MB buffer cache cap
 
 export const MAX_PREVIEW_BUFFER_BYTES = 25 * 1024 * 1024; // 25 MB safety cap
@@ -668,6 +686,131 @@ export function isMegaAccountConfiguredForAllowlist(): boolean {
 export function clearMegaCacheForTests() {
   envCache = null;
   assetBufferCache.clear();
+  if (globalForMega.__portfolioMegaSession) {
+    void globalForMega.__portfolioMegaSession.promise
+      .then((s) => s.close().catch(() => {}))
+      .catch(() => {});
+    globalForMega.__portfolioMegaSession = null;
+  }
+}
+
+async function connectCareerStorageOnce(
+  cfg: EnvMegaConfig,
+  timeoutMs: number
+): Promise<MegaStorage> {
+  const storage = new MegaStorage({
+    email: cfg.email!,
+    password: cfg.password!,
+    secondFactorCode: cfg.secondFactorCode,
+    autologin: true,
+    autoload: true,
+    keepalive: false,
+  });
+
+  try {
+    return await Promise.race([
+      storage.ready.then(() => storage),
+      new Promise<never>((_, reject) =>
+        setTimeout(
+          () => reject(new Error("Timed out connecting to document storage.")),
+          timeoutMs
+        )
+      ),
+    ]);
+  } catch (err) {
+    void storage.close().catch(() => {});
+    throw err;
+  }
+}
+
+async function getSharedCareerStorage(cfg: EnvMegaConfig): Promise<MegaStorage> {
+  const key = `${cfg.email || ""}:${cfg.secondFactorCode || ""}`;
+  const now = Date.now();
+  const existing = globalForMega.__portfolioMegaSession;
+  if (existing && existing.key === key && existing.expiresAt > now) {
+    return existing.promise;
+  }
+
+  if (existing) {
+    void existing.promise.then((s) => s.close().catch(() => {})).catch(() => {});
+    globalForMega.__portfolioMegaSession = null;
+  }
+
+  const ttlMs = Math.max(cfg.ttlMinutes, 15) * 60 * 1000;
+  const promise = connectCareerStorageOnce(cfg, 65_000).catch((err) => {
+    if (globalForMega.__portfolioMegaSession?.promise === promise) {
+      globalForMega.__portfolioMegaSession = null;
+    }
+    throw err;
+  });
+
+  globalForMega.__portfolioMegaSession = {
+    key,
+    promise,
+    expiresAt: now + ttlMs,
+  };
+
+  return promise;
+}
+
+function getCareerDiskCacheDir(): string {
+  const baseDir =
+    process.env.PORTFOLIO_LOCAL_DATA_DIR?.trim() ||
+    path.join(process.cwd(), ".portfolio-data");
+  return path.join(baseDir, "mega-cache");
+}
+
+async function readApprovedAssetDiskCache(
+  nodeId: string,
+  maxAgeMs: number
+): Promise<Buffer | null> {
+  if (!/^[A-Za-z0-9_-]{4,32}$/.test(nodeId)) return null;
+  try {
+    const filePath = path.join(getCareerDiskCacheDir(), `${nodeId}.bin`);
+    const stat = await fs.stat(filePath);
+    if (Date.now() - stat.mtimeMs > maxAgeMs) return null;
+    return await fs.readFile(filePath);
+  } catch {
+    return null;
+  }
+}
+
+async function writeApprovedAssetDiskCache(
+  nodeId: string,
+  data: Buffer
+): Promise<void> {
+  if (!/^[A-Za-z0-9_-]{4,32}$/.test(nodeId)) return;
+  try {
+    const dir = getCareerDiskCacheDir();
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(path.join(dir, `${nodeId}.bin`), data);
+  } catch {
+    // Non-fatal on read-only serverless filesystems
+  }
+}
+
+function locateApprovedNodeInStorage(
+  storage: MegaStorage,
+  entry: NonNullable<ReturnType<typeof getApprovedMegaCareerAsset>>
+): MegaFile | null {
+  if (entry.folderHint) {
+    const folder = (storage.root.children ?? []).find(
+      (c) =>
+        c.directory &&
+        (c.name?.trim().toLowerCase() ?? "") ===
+          entry.folderHint.trim().toLowerCase()
+    );
+    if (folder) {
+      return findNodeInTree(folder, entry.nodeId, entry.fileName);
+    }
+    return null;
+  }
+
+  return (
+    (storage.root.children ?? []).find(
+      (c) => !c.directory && String(c.nodeId || "") === entry.nodeId
+    ) ?? null
+  );
 }
 
 /**
@@ -686,20 +829,6 @@ export async function resolveApprovedCareerAssetByNodeId(
     return null;
   }
 
-  // Locate node read-only within the approved MEGA account without exposing credentials
-  const openAccountStorageRaw = async (): Promise<MegaStorage> => {
-    const storage = new MegaStorage({
-      email: cfg.email!,
-      password: cfg.password!,
-      secondFactorCode: cfg.secondFactorCode,
-      autologin: true,
-      autoload: true,
-      keepalive: false,
-    });
-    await storage.ready;
-    return storage;
-  };
-
   const cached = assetBufferCache.get(entry.nodeId);
   if (cached && cached.expiresAt > Date.now()) {
     const buf = cached.data;
@@ -714,74 +843,87 @@ export async function resolveApprovedCareerAssetByNodeId(
     };
   }
 
-  const storage = await openAccountStorageRaw();
-  let target: MegaFile | null = null;
-  try {
-    if (entry.folderHint) {
-      const folder = (storage.root.children ?? []).find(
-        (c) =>
-          c.directory &&
-          (c.name?.trim().toLowerCase() ?? "") ===
-            entry.folderHint.trim().toLowerCase()
-      );
-      if (folder) {
-        target = findNodeInTree(folder, entry.nodeId, entry.fileName);
-      }
-    } else {
-      target =
-        (storage.root.children ?? []).find(
-          (c) => !c.directory && String(c.nodeId || "") === entry.nodeId
-        ) ?? null;
-    }
-
-    if (!target || target.directory) {
-      await storage.close().catch(() => {});
-      return null;
-    }
-
-    const fileSize =
-      typeof target.size === "number" && target.size > 0 ? target.size : 0;
-    const nodeRef = target;
-
+  const diskMaxAgeMs = Math.max(cfg.ttlMinutes, 120) * 60 * 1000;
+  const diskCached = await readApprovedAssetDiskCache(entry.nodeId, diskMaxAgeMs);
+  if (diskCached && diskCached.length > 0) {
+    assetBufferCache.set(entry.nodeId, {
+      data: diskCached,
+      expiresAt: Date.now() + cfg.ttlMinutes * 60 * 1000,
+    });
     return {
       fileName: entry.fileName,
-      mimeType: entry.mimeType || inferMimeType(entry.fileName),
-      fileSize,
+      mimeType: entry.mimeType,
+      fileSize: diskCached.length,
       openStream: async (range) => {
-        const currentCached = assetBufferCache.get(entry.nodeId);
-        if (currentCached && currentCached.expiresAt > Date.now()) {
-          await storage.close().catch(() => {});
-          const slice = range
-            ? currentCached.data.subarray(range.start, range.end + 1)
-            : currentCached.data;
-          return { stream: nodeReadableToWebStream(Readable.from(slice)) };
-        }
-
-        if (!range && fileSize > 0 && fileSize <= MAX_IN_MEMORY_ASSET_BYTES) {
-          try {
-            const fullBuf = await nodeRef.downloadBuffer({});
-            assetBufferCache.set(entry.nodeId, {
-              data: fullBuf,
-              expiresAt: Date.now() + cfg.ttlMinutes * 60 * 1000,
-            });
-            return { stream: nodeReadableToWebStream(Readable.from(fullBuf)) };
-          } finally {
-            await storage.close().catch(() => {});
-          }
-        }
-
-        const readable = nodeRef.download(
-          range ? { start: range.start, end: range.end } : {}
-        );
-        return {
-          stream: nodeReadableToWebStream(readable, () => {
-            void storage.close().catch(() => {});
-          }),
-        };
+        const slice = range
+          ? diskCached.subarray(range.start, range.end + 1)
+          : diskCached;
+        return { stream: nodeReadableToWebStream(Readable.from(slice)) };
       },
     };
-  } catch (err) {
-    await storage.close().catch(() => {});
-    throw err;
   }
+
+  let storage = await getSharedCareerStorage(cfg);
+  const target = locateApprovedNodeInStorage(storage, entry);
+
+  if (!target || target.directory) {
+    return null;
+  }
+
+  const fileSize =
+    typeof target.size === "number" && target.size > 0 ? target.size : 0;
+
+  return {
+    fileName: entry.fileName,
+    mimeType: entry.mimeType || inferMimeType(entry.fileName),
+    fileSize,
+    openStream: async (range) => {
+      const currentCached = assetBufferCache.get(entry.nodeId);
+      if (currentCached && currentCached.expiresAt > Date.now()) {
+        const slice = range
+          ? currentCached.data.subarray(range.start, range.end + 1)
+          : currentCached.data;
+        return { stream: nodeReadableToWebStream(Readable.from(slice)) };
+      }
+
+      if (!range && fileSize > 0 && fileSize <= MAX_IN_MEMORY_ASSET_BYTES) {
+        try {
+          const fullBuf = await target!.downloadBuffer({});
+          assetBufferCache.set(entry.nodeId, {
+            data: fullBuf,
+            expiresAt: Date.now() + cfg.ttlMinutes * 60 * 1000,
+          });
+          await writeApprovedAssetDiskCache(entry.nodeId, fullBuf);
+          return { stream: nodeReadableToWebStream(Readable.from(fullBuf)) };
+        } catch {
+          // Reset shared session once and retry fresh download if session went stale
+          if (globalForMega.__portfolioMegaSession) {
+            void globalForMega.__portfolioMegaSession.promise
+              .then((s) => s.close().catch(() => {}))
+              .catch(() => {});
+            globalForMega.__portfolioMegaSession = null;
+          }
+          storage = await getSharedCareerStorage(cfg);
+          const refreshed = locateApprovedNodeInStorage(storage, entry);
+          if (!refreshed || refreshed.directory) {
+            throw new Error("Approved asset could not be located after session reset.");
+          }
+          const fullBuf = await refreshed.downloadBuffer({});
+          assetBufferCache.set(entry.nodeId, {
+            data: fullBuf,
+            expiresAt: Date.now() + cfg.ttlMinutes * 60 * 1000,
+          });
+          await writeApprovedAssetDiskCache(entry.nodeId, fullBuf);
+          return { stream: nodeReadableToWebStream(Readable.from(fullBuf)) };
+        }
+      }
+
+      const readable = target!.download(
+        range ? { start: range.start, end: range.end } : {}
+      );
+      return {
+        stream: nodeReadableToWebStream(readable),
+      };
+    },
+  };
 }

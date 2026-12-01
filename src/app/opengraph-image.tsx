@@ -37,10 +37,10 @@ export default function OpenGraphImage() {
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              borderRadius: "8px",
+              borderRadius: "10px",
               border: "2px solid #39DDF5",
               color: "#39DDF5",
-              fontSize: 22,
+              fontSize: 20,
               fontWeight: 700,
             }}
           >
@@ -48,31 +48,31 @@ export default function OpenGraphImage() {
           </div>
           <div
             style={{
-              fontSize: 24,
+              fontSize: 22,
               fontWeight: 700,
-              letterSpacing: "0.2em",
+              letterSpacing: "0.18em",
               color: "#F4F7FB",
             }}
           >
-            NEXUS
+            GOKULPRASANTH S
           </div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
           <div
             style={{
-              fontSize: 22,
-              letterSpacing: "0.14em",
+              fontSize: 20,
+              letterSpacing: "0.2em",
               color: "#39DDF5",
             }}
           >
-            GS
+            FULL STACK DEVELOPER
           </div>
           <div
             style={{
-              fontSize: 24,
+              fontSize: 60,
               fontWeight: 700,
-              letterSpacing: "0.2em",
+              lineHeight: 1.1,
               color: "#F4F7FB",
             }}
           >
@@ -80,21 +80,11 @@ export default function OpenGraphImage() {
           </div>
           <div
             style={{
-              fontSize: 56,
-              fontWeight: 700,
-              lineHeight: 1.15,
-              color: "#F4F7FB",
-            }}
-          >
-            FULL STACK DEVELOPMENT
-          </div>
-          <div
-            style={{
-              fontSize: 24,
+              fontSize: 26,
               color: "#9AA7B8",
             }}
           >
-            FULL STACK DEVELOPER · Python | MERN | Web Development
+            Python | MERN | Web Development · Cybersecurity
           </div>
         </div>
 
@@ -108,8 +98,8 @@ export default function OpenGraphImage() {
             paddingTop: "24px",
           }}
         >
-          <span>Bengaluru, Karnataka, India</span>
-          <span style={{ color: "#9270FF" }}>Next.js · TypeScript · Python · Supabase</span>
+          <span>Tirupattur, Tamil Nadu, India</span>
+          <span style={{ color: "#9270FF" }}>Next.js · Python · MERN · SQL</span>
         </div>
       </div>
     ),

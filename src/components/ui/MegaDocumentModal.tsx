@@ -138,7 +138,7 @@ export function MegaDocumentModal({ doc, onClose }: MegaDocumentModalProps) {
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#94B3D6]/15 bg-[#101622] px-3.5 py-2.5 text-xs text-[#9AA7B8]">
                 <span>
-                  Inline PDF preview loaded from MEGA Cloud ({doc.fileName}).
+                  Inline PDF preview loaded ({doc.fileName}).
                   If your browser disables embedded PDF plugins, open in a new tab or download directly.
                 </span>
                 <div className="flex items-center gap-2">

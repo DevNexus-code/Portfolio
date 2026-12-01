@@ -2,10 +2,28 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { getSupabaseAnonKey, getSupabaseUrl } from "@/lib/supabase/config";
 
+const FIREBASE_SESSION_COOKIE_NAME = "firebase_admin_session";
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (!pathname.startsWith("/admin")) {
+  const isAdminArea =
+    pathname.startsWith("/admin") || pathname.startsWith("/control-room");
+  if (!isAdminArea) {
+    return NextResponse.next();
+  }
+
+  const isLoginRoute =
+    pathname === "/control-room/login" || pathname === "/admin/login";
+  if (isLoginRoute) {
+    return NextResponse.next();
+  }
+
+  // Allow Firebase session cookie through to server-side cryptographic validation
+  const hasFirebaseCookie = Boolean(
+    request.cookies.get(FIREBASE_SESSION_COOKIE_NAME)?.value
+  );
+  if (hasFirebaseCookie) {
     return NextResponse.next();
   }
 
@@ -13,7 +31,9 @@ export async function proxy(request: NextRequest) {
   const anonKey = getSupabaseAnonKey();
 
   if (!url || !anonKey) {
-    return NextResponse.next();
+    const loginUrl = new URL("/control-room/login", request.url);
+    loginUrl.searchParams.set("next", pathname);
+    return NextResponse.redirect(loginUrl);
   }
 
   let response = NextResponse.next({
@@ -47,10 +67,8 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isLoginRoute = pathname === "/admin/login";
-
-  if (!user && !isLoginRoute) {
-    const loginUrl = new URL("/admin/login", request.url);
+  if (!user) {
+    const loginUrl = new URL("/control-room/login", request.url);
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
   }
@@ -59,5 +77,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/admin/:path*", "/control-room/:path*"],
 };

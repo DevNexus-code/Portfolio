@@ -22,8 +22,9 @@ export async function GET(request: NextRequest) {
     }
 
     return await serveApprovedMegaFileResponse(request, handle, mode);
-  } catch {
-    return new Response("Unable to retrieve document from MEGA Cloud.", {
+  } catch (err) {
+    console.error("[api/mega-asset] error:", err instanceof Error ? err.message : err);
+    return new Response("Unable to retrieve document right now.", {
       status: 502,
     });
   }

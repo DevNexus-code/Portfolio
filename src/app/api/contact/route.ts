@@ -1,4 +1,6 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
+import { appendLocalContactMessage } from "@/lib/local-portfolio-store";
 import { checkSlidingRateLimit, hashClientIp } from "@/lib/rate-limit";
 import { hasServiceRoleKey, isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServiceSupabaseClient } from "@/lib/supabase/service";
@@ -69,13 +71,22 @@ export async function POST(request: NextRequest) {
   }
 
   if (!isSupabaseConfigured() || !hasServiceRoleKey()) {
+    await appendLocalContactMessage({
+      sender_name: parsed.data.sender_name,
+      sender_email: parsed.data.sender_email,
+      subject: parsed.data.subject,
+      message: parsed.data.message,
+      ip_hash: ipHash,
+    });
+    revalidatePath("/control-room");
+    revalidatePath("/admin");
+
     return NextResponse.json(
       {
-        error:
-          "Message database storage is not yet configured on this deployment. Please email prasanthgokul736@gmail.com directly.",
-        code: "STORAGE_UNCONFIGURED",
+        ok: true,
+        message: "Message received. Thank you for reaching out!",
       },
-      { status: 503 }
+      { status: 201 }
     );
   }
 

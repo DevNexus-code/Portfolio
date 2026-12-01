@@ -1,4 +1,4 @@
-import { BookOpen, Code2, Cpu, Database, GraduationCap, Layers, MapPin } from "lucide-react";
+import { BookOpen, Code2, Cpu, Database, GraduationCap, Layers, MapPin, ShieldCheck } from "lucide-react";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import type { ProfileRecord } from "@/types/portfolio";
@@ -24,7 +24,13 @@ const FOCUS_PILLARS = [
     icon: Database,
     title: "Database Integration",
     detail:
-      "Relational modeling with PostgreSQL & Supabase alongside document workflows in MongoDB & Firestore.",
+      "Relational modeling with MySQL, Oracle & PostgreSQL alongside document workflows in MongoDB & Firestore.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Cybersecurity Interest",
+    detail:
+      "Exploring password entropy analysis, secure access control patterns, and defensive application design.",
   },
   {
     icon: Cpu,
@@ -35,9 +41,6 @@ const FOCUS_PILLARS = [
 ];
 
 export function AboutSection({ profile }: AboutSectionProps) {
-  const secondaryLocation =
-    profile.secondary_location || "Tirupattur, Tamil Nadu, India";
-
   return (
     <section
       id="about"
@@ -46,9 +49,9 @@ export function AboutSection({ profile }: AboutSectionProps) {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal>
           <SectionHeading
-            eyebrow="01 // About Me"
-            title="Full Stack Developer Profile"
-            description="Computer Science foundation paired with internships, project builds, and specialized Python & MERN full-stack training."
+            eyebrow="Profile"
+            title="ABOUT ME"
+            description="Computer Science foundation paired with practical internships, full-stack projects, and cybersecurity curiosity."
           />
         </Reveal>
 
@@ -65,16 +68,10 @@ export function AboutSection({ profile }: AboutSectionProps) {
                     {profile.designation} · Python | MERN | Web Development
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#94B3D6]/20 bg-[#101622] px-2.5 py-1 font-mono-tech text-[11px] text-[#9AA7B8]">
-                    <MapPin className="h-3 w-3 text-[#39DDF5]" aria-hidden="true" />
-                    <span>{profile.location}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-[#94B3D6]/20 bg-[#101622] px-2.5 py-1 font-mono-tech text-[11px] text-[#9AA7B8]">
-                    <MapPin className="h-3 w-3 text-[#9270FF]" aria-hidden="true" />
-                    <span>{secondaryLocation}</span>
-                  </span>
-                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-[#94B3D6]/20 bg-[#101622] px-3 py-1 font-mono-tech text-[11px] text-[#9AA7B8]">
+                  <MapPin className="h-3.5 w-3.5 text-[#39DDF5]" aria-hidden="true" />
+                  <span>Tirupattur, Tamil Nadu, India</span>
+                </span>
               </div>
 
               <p className="mt-5 text-sm leading-7 text-[#9AA7B8] sm:text-base">
@@ -91,7 +88,7 @@ export function AboutSection({ profile }: AboutSectionProps) {
                     B.Sc. Computer Science
                   </p>
                   <p className="mt-1 text-xs text-[#9AA7B8]">
-                    Government Arts and Science College, Tirupattur ·
+                    Government Arts And Science College, Tirupattur ·
                     Thiruvalluvar University
                   </p>
                   <p className="mt-2 font-mono-tech text-[11px] text-[#9AA7B8]">
@@ -105,7 +102,7 @@ export function AboutSection({ profile }: AboutSectionProps) {
                     <span>Professional Training</span>
                   </div>
                   <p className="mt-2 font-display text-sm font-semibold text-[#F4F7FB]">
-                    Vision Technologies
+                    Besant Technologies
                   </p>
                   <p className="mt-1 text-xs text-[#9AA7B8]">
                     Python Full Stack Developer and MERN Stack Developer
@@ -121,13 +118,13 @@ export function AboutSection({ profile }: AboutSectionProps) {
 
           {/* Technical Focus Pillars */}
           <Reveal delayMs={90} className="min-w-0 lg:col-span-5">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-1">
               {FOCUS_PILLARS.map((pillar) => {
                 const Icon = pillar.icon;
                 return (
                   <div
                     key={pillar.title}
-                    className="nexus-card nexus-card-interactive rounded-xl p-5"
+                    className="nexus-card nexus-card-interactive rounded-xl p-4 sm:p-5"
                   >
                     <div className="flex items-start gap-3.5">
                       <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#39DDF5]/25 bg-[#39DDF5]/10 text-[#39DDF5]">

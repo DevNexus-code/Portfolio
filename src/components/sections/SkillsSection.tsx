@@ -1,50 +1,109 @@
-import { Cloud, Code2, Database, GitBranch, Layout, Server } from "lucide-react";
+import Image from "next/image";
+import {
+  Cloud,
+  Code2,
+  Database,
+  GitBranch,
+  KeyRound,
+  Layout,
+  Server,
+  ShieldCheck,
+  Terminal,
+} from "lucide-react";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import type { SkillRecord } from "@/types/portfolio";
-import Image from "next/image";
 
-const CATEGORY_META: Record<string, { icon: typeof Code2; accent: string }> = {
-  Programming: { icon: Code2, accent: "#39DDF5" },
-  Frontend: { icon: Layout, accent: "#9270FF" },
-  Backend: { icon: Server, accent: "#39DDF5" },
-  Databases: { icon: Database, accent: "#9270FF" },
-  "Cloud and Platforms": { icon: Cloud, accent: "#39DDF5" },
-  Development: { icon: GitBranch, accent: "#9270FF" },
+const CATEGORY_META: Record<
+  string,
+  {
+    icon: typeof Code2;
+    accent: string;
+    bgPattern: string;
+    subtitle: string;
+  }
+> = {
+  Programming: {
+    icon: Code2,
+    accent: "#39DDF5",
+    bgPattern:
+      "radial-gradient(circle at 90% 10%, rgba(57,221,245,0.14), transparent 55%)",
+    subtitle: "Core Languages",
+  },
+  Frontend: {
+    icon: Layout,
+    accent: "#60A5FA",
+    bgPattern:
+      "linear-gradient(135deg, rgba(59,130,246,0.12) 0%, transparent 55%), repeating-linear-gradient(90deg, rgba(59,130,246,0.04) 0 1px, transparent 1px 22px)",
+    subtitle: "Responsive UI Engineering",
+  },
+  Backend: {
+    icon: Server,
+    accent: "#39DDF5",
+    bgPattern:
+      "radial-gradient(circle at 85% 15%, rgba(57,221,245,0.13), transparent 50%), repeating-linear-gradient(0deg, rgba(57,221,245,0.03) 0 1px, transparent 1px 20px)",
+    subtitle: "APIs & Runtime",
+  },
+  Databases: {
+    icon: Database,
+    accent: "#9270FF",
+    bgPattern:
+      "radial-gradient(ellipse at 90% 18%, rgba(146,112,255,0.16), transparent 55%)",
+    subtitle: "SQL & NoSQL Systems",
+  },
+  "Cloud and Platforms": {
+    icon: Cloud,
+    accent: "#39DDF5",
+    bgPattern:
+      "radial-gradient(circle at 80% 12%, rgba(57,221,245,0.15), transparent 45%), radial-gradient(circle at 20% 90%, rgba(59,130,246,0.1), transparent 50%)",
+    subtitle: "Deployment & Hosting",
+  },
+  Development: {
+    icon: GitBranch,
+    accent: "#9270FF",
+    bgPattern:
+      "radial-gradient(circle at 85% 20%, rgba(146,112,255,0.14), transparent 55%)",
+    subtitle: "Developer Tooling",
+  },
+  Cybersecurity: {
+    icon: ShieldCheck,
+    accent: "#39DDF5",
+    bgPattern:
+      "radial-gradient(circle at 88% 12%, rgba(16,185,129,0.12), transparent 50%), radial-gradient(circle at 15% 88%, rgba(57,221,245,0.12), transparent 55%)",
+    subtitle: "Applied Security Practices",
+  },
 };
 
-function iconFor(name: string) {
-  const key = name
-    .toLowerCase()
-    .replace(/\.js/g, "js")
-    .replace(/[^a-z0-9]/g, "");
-  const map: Record<string, string> = {
-    html5: "html5",
-    css3: "css3",
-    javascript: "javascript",
-    typescript: "typescript",
-    react: "react",
-    nextjs: "nextjs",
-    angular: "angular",
-    python: "python",
-    nodejs: "nodejs",
-    expressjs: "express",
-    mongodb: "mongodb",
-    postgresql: "postgresql",
-    mysql: "mysql",
-    oracle: "oracle",
-    firebase: "firebase",
-    supabase: "supabase",
-    firebasefirestore: "firebase",
-    git: "git",
-    github: "github",
-    vercel: "vercel",
-    tailwindcss: "tailwindcss",
-    docker: "docker",
-  };
-  return map[key]
-    ? `https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/${map[key]}/${map[key]}-original.svg`
-    : null;
+function resolveSkillIconPath(name: string): string | null {
+  const normalized = name.toLowerCase().trim();
+  const map: Array<[RegExp, string]> = [
+    [/^python$/i, "/images/skills/python.svg"],
+    [/^javascript$/i, "/images/skills/javascript.svg"],
+    [/^typescript$/i, "/images/skills/typescript.svg"],
+    [/^html5?$/i, "/images/skills/html5.svg"],
+    [/^css3?$/i, "/images/skills/css3.svg"],
+    [/^react$/i, "/images/skills/react.svg"],
+    [/^next\.?js$/i, "/images/skills/nextjs.svg"],
+    [/^angular$/i, "/images/skills/angular.svg"],
+    [/tailwind/i, "/images/skills/tailwind.svg"],
+    [/^node\.?js$/i, "/images/skills/nodejs.svg"],
+    [/express/i, "/images/skills/expressjs.svg"],
+    [/mysql/i, "/images/skills/mysql.svg"],
+    [/mongodb/i, "/images/skills/mongodb.svg"],
+    [/postgresql/i, "/images/skills/postgresql.svg"],
+    [/oracle/i, "/images/skills/oracle.svg"],
+    [/supabase/i, "/images/skills/supabase.svg"],
+    [/firebase/i, "/images/skills/firebase.svg"],
+    [/vercel/i, "/images/skills/vercel.svg"],
+    [/^git$/i, "/images/skills/git.svg"],
+    [/github/i, "/images/skills/github.svg"],
+    [/prisma/i, "/images/skills/prisma.svg"],
+  ];
+
+  for (const [pattern, assetPath] of map) {
+    if (pattern.test(normalized)) return assetPath;
+  }
+  return null;
 }
 
 interface SkillsSectionProps {
@@ -52,13 +111,18 @@ interface SkillsSectionProps {
 }
 
 export function SkillsSection({ skills }: SkillsSectionProps) {
+  const publicSkills = skills.filter(
+    (skill) => !/mega\s*cloud/i.test(skill.name)
+  );
+
   const grouped = new Map<string, SkillRecord[]>();
-  skills.forEach((skill) =>
+  publicSkills.forEach((skill) =>
     grouped.set(skill.category, [
       ...(grouped.get(skill.category) || []),
       skill,
     ])
   );
+
   const order = [
     "Programming",
     "Frontend",
@@ -66,6 +130,7 @@ export function SkillsSection({ skills }: SkillsSectionProps) {
     "Databases",
     "Cloud and Platforms",
     "Development",
+    "Cybersecurity",
   ];
   const categories = Array.from(grouped.keys()).sort(
     (a, b) =>
@@ -83,52 +148,81 @@ export function SkillsSection({ skills }: SkillsSectionProps) {
           <SectionHeading
             eyebrow="Skills"
             title="TECHNOLOGY SKILLS"
-            description="Core languages, frameworks, databases, cloud tools, and development platforms."
+            description="Core programming languages, frameworks, databases, cloud platforms, developer tools, and applied security knowledge."
           />
         </Reveal>
+
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((category, index) => {
             const meta = CATEGORY_META[category] || {
               icon: Code2,
               accent: "#39DDF5",
+              bgPattern:
+                "radial-gradient(circle at 90% 10%, rgba(57,221,245,0.12), transparent 55%)",
+              subtitle: "Verified Capabilities",
             };
-            const Icon = meta.icon;
+            const CategoryIcon = meta.icon;
+            const items = grouped.get(category) || [];
 
             return (
               <Reveal key={category} delayMs={index * 45}>
-                <article className="nexus-card nexus-card-interactive h-full rounded-2xl p-6">
-                  <div className="flex items-center gap-3 border-b border-[#94B3D6]/12 pb-4">
-                    <span
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#94B3D6]/20 bg-[#101622]"
-                      style={{ color: meta.accent }}
-                    >
-                      <Icon className="h-5 w-5" />
-                    </span>
-                    <h3 className="font-display text-base font-bold text-[#F4F7FB]">
-                      {category}
-                    </h3>
+                <article
+                  style={{ backgroundImage: meta.bgPattern }}
+                  className="nexus-card nexus-card-interactive relative flex h-full flex-col overflow-hidden rounded-2xl p-6"
+                >
+                  <div className="flex items-center justify-between border-b border-[#94B3D6]/12 pb-4">
+                    <div className="flex items-center gap-3">
+                      <span
+                        className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#94B3D6]/20 bg-[#101622]"
+                        style={{ color: meta.accent }}
+                      >
+                        <CategoryIcon className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <div>
+                        <h3 className="font-display text-base font-bold text-[#F4F7FB]">
+                          {category}
+                        </h3>
+                        <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[#9AA7B8]">
+                          {meta.subtitle}
+                        </p>
+                      </div>
+                    </div>
                   </div>
-                  <div className="mt-5 grid grid-cols-2 gap-2.5">
-                    {(grouped.get(category) || []).map((item) => {
-                      const icon = iconFor(item.name);
+
+                  <div
+                    className={`mt-5 grid gap-2.5 ${
+                      items.length <= 3 ? "grid-cols-1" : "grid-cols-2"
+                    }`}
+                  >
+                    {items.map((item) => {
+                      const iconPath = resolveSkillIconPath(item.name);
+                      const isSecurity = category === "Cybersecurity";
+
                       return (
                         <div
                           key={item.id}
-                          className="flex min-h-12 items-center gap-2.5 rounded-xl border border-[#94B3D6]/13 bg-[#101622]/85 px-3 py-2 text-xs font-semibold text-[#DCE7F5]"
+                          className="flex min-h-12 items-center gap-2.5 rounded-xl border border-[#94B3D6]/14 bg-[#101622]/90 px-3 py-2 text-xs font-semibold text-[#DCE7F5]"
                         >
-                          {icon ? (
+                          {iconPath ? (
                             <Image
-                              src={icon}
+                              src={iconPath}
                               alt=""
                               width={20}
                               height={20}
-                              unoptimized
-                              className="h-5 w-5 object-contain"
+                              className="h-5 w-5 shrink-0 object-contain"
+                            />
+                          ) : isSecurity ? (
+                            <KeyRound
+                              className="h-4 w-4 shrink-0 text-[#39DDF5]"
+                              aria-hidden="true"
                             />
                           ) : (
-                            <span className="h-5 w-5 rounded-md border border-[#94B3D6]/25" />
+                            <Terminal
+                              className="h-4 w-4 shrink-0 text-[#9270FF]"
+                              aria-hidden="true"
+                            />
                           )}
-                          <span>{item.name}</span>
+                          <span className="leading-snug">{item.name}</span>
                         </div>
                       );
                     })}

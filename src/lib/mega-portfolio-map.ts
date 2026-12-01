@@ -89,8 +89,8 @@ export const APPROVED_MEGA_CAREER_ASSETS: ApprovedMegaAssetEntry[] = [
 
   // Oracle & Naan Mudhalvan
   {
-    nodeId: "KDwxFZYa",
-    fileName: "eCertificate (1) (1).pdf",
+    nodeId: "zHZ11Ria",
+    fileName: "Oracle Cloud Infrastructure 2025 Certified AI Foundations Associate.pdf",
     mimeType: "application/pdf",
     previewKind: "pdf",
     group: "certificate",
@@ -136,10 +136,10 @@ export const APPROVED_MEGA_CAREER_ASSETS: ApprovedMegaAssetEntry[] = [
     title: "Full Stack Web Development Course Completion",
   },
 
-  // MongoDB University (DB 1..12)
+  // MongoDB University (12 verified certificates in MEGA Mongo DB Certificate folder)
   {
-    nodeId: "rbgB2ZjL",
-    fileName: "DB 1.pdf",
+    nodeId: "2fBRnJRT",
+    fileName: "Introduction to MongoDB for Students.pdf",
     mimeType: "application/pdf",
     previewKind: "pdf",
     group: "certificate",
@@ -147,8 +147,8 @@ export const APPROVED_MEGA_CAREER_ASSETS: ApprovedMegaAssetEntry[] = [
     title: "Introduction to MongoDB for Students",
   },
   {
-    nodeId: "DK5hTbCL",
-    fileName: "DB 2.pdf",
+    nodeId: "DXZBjB5R",
+    fileName: "Connecting to a MongoDB Database.pdf",
     mimeType: "application/pdf",
     previewKind: "pdf",
     group: "certificate",
@@ -156,8 +156,8 @@ export const APPROVED_MEGA_CAREER_ASSETS: ApprovedMegaAssetEntry[] = [
     title: "Connecting to a MongoDB Database",
   },
   {
-    nodeId: "De5jXboC",
-    fileName: "DB 3.pdf",
+    nodeId: "aGRXTLZL",
+    fileName: "MongoDB and the Document Model.pdf",
     mimeType: "application/pdf",
     previewKind: "pdf",
     group: "certificate",
@@ -165,8 +165,8 @@ export const APPROVED_MEGA_CAREER_ASSETS: ApprovedMegaAssetEntry[] = [
     title: "MongoDB and the Document Model",
   },
   {
-    nodeId: "2XolgJSL",
-    fileName: "DB 4.pdf",
+    nodeId: "fGJB1LoQ",
+    fileName: "Getting Started with MongoDB Atlas.pdf",
     mimeType: "application/pdf",
     previewKind: "pdf",
     group: "certificate",
@@ -174,8 +174,8 @@ export const APPROVED_MEGA_CAREER_ASSETS: ApprovedMegaAssetEntry[] = [
     title: "Getting Started with MongoDB Atlas",
   },
   {
-    nodeId: "rThnlDyB",
-    fileName: "DB 5.pdf",
+    nodeId: "HeZxDLDR",
+    fileName: "MongoDB CRUD Operations - Insert and Find Documents.pdf",
     mimeType: "application/pdf",
     previewKind: "pdf",
     group: "certificate",
@@ -183,8 +183,8 @@ export const APPROVED_MEGA_CAREER_ASSETS: ApprovedMegaAssetEntry[] = [
     title: "MongoDB CRUD Operations: Insert and Find Documents",
   },
   {
-    nodeId: "KepVlbaR",
-    fileName: "DB 6.pdf",
+    nodeId: "SeQlTDwL",
+    fileName: "MongoDB CRUD Operations - Replace and Delete Documents.pdf",
     mimeType: "application/pdf",
     previewKind: "pdf",
     group: "certificate",
@@ -192,8 +192,8 @@ export const APPROVED_MEGA_CAREER_ASSETS: ApprovedMegaAssetEntry[] = [
     title: "MongoDB CRUD Operations: Replace and Delete Documents",
   },
   {
-    nodeId: "uS4xhR5K",
-    fileName: "DB 7.pdf",
+    nodeId: "mWZRGZRR",
+    fileName: "MongoDB CRUD Operations - Modifying Query Results.pdf",
     mimeType: "application/pdf",
     previewKind: "pdf",
     group: "certificate",
@@ -201,8 +201,8 @@ export const APPROVED_MEGA_CAREER_ASSETS: ApprovedMegaAssetEntry[] = [
     title: "MongoDB CRUD Operations: Modifying Query Results",
   },
   {
-    nodeId: "DH4DwDIQ",
-    fileName: "DB 8.pdf",
+    nodeId: "OOZhDZxJ",
+    fileName: "MongoDB Aggregation.pdf",
     mimeType: "application/pdf",
     previewKind: "pdf",
     group: "certificate",
@@ -210,8 +210,8 @@ export const APPROVED_MEGA_CAREER_ASSETS: ApprovedMegaAssetEntry[] = [
     title: "MongoDB Aggregation",
   },
   {
-    nodeId: "HOoFAJza",
-    fileName: "DB 9.pdf",
+    nodeId: "vbJnQBZB",
+    fileName: "MongoDB Indexes.pdf",
     mimeType: "application/pdf",
     previewKind: "pdf",
     group: "certificate",
@@ -219,8 +219,8 @@ export const APPROVED_MEGA_CAREER_ASSETS: ApprovedMegaAssetEntry[] = [
     title: "MongoDB Indexes",
   },
   {
-    nodeId: "LKhlyTRJ",
-    fileName: "DB 10.pdf",
+    nodeId: "SCInCbSR",
+    fileName: "MongoDB Atlas Search.pdf",
     mimeType: "application/pdf",
     previewKind: "pdf",
     group: "certificate",
@@ -228,8 +228,8 @@ export const APPROVED_MEGA_CAREER_ASSETS: ApprovedMegaAssetEntry[] = [
     title: "MongoDB Atlas Search",
   },
   {
-    nodeId: "TTxT0TAB",
-    fileName: "DB 11.pdf",
+    nodeId: "eSYDAZyS",
+    fileName: "MongoDB Data Modeling Intro.pdf",
     mimeType: "application/pdf",
     previewKind: "pdf",
     group: "certificate",
@@ -237,8 +237,8 @@ export const APPROVED_MEGA_CAREER_ASSETS: ApprovedMegaAssetEntry[] = [
     title: "MongoDB Data Modeling Intro",
   },
   {
-    nodeId: "bK4zTb7T",
-    fileName: "DB 12.pdf",
+    nodeId: "iWYX2BLR",
+    fileName: "MongoDB Transactions.pdf",
     mimeType: "application/pdf",
     previewKind: "pdf",
     group: "certificate",

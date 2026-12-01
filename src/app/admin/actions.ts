@@ -1,8 +1,20 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { verifyAdminApiRequest } from "@/lib/auth/admin";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getAdminSession, verifyAdminApiRequest } from "@/lib/auth/admin";
+import { FIREBASE_SESSION_COOKIE_NAME } from "@/lib/firebase/server";
+import {
+  addImageToLocalProject,
+  removeImageFromLocalProject,
+  updateLocalStore,
+  upsertLocalRecord,
+  type LocalPortfolioState,
+} from "@/lib/local-portfolio-store";
+import { clearMegaCacheForTests } from "@/lib/mega";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   certificationUpsertSchema,
   educationUpsertSchema,
@@ -14,26 +26,105 @@ import {
   siteSettingsUpdateSchema,
   skillUpsertSchema,
 } from "@/lib/validation";
-import { clearMegaCacheForTests } from "@/lib/mega";
 
 export interface ActionResult {
   ok: boolean;
   message: string;
 }
 
+type LocalCollectionKey =
+  | "projects"
+  | "skills"
+  | "experiences"
+  | "certifications"
+  | "education"
+  | "megaSources";
+
 function invalidatePortfolioCache() {
   updateTag("portfolio");
   revalidatePath("/");
   revalidatePath("/sitemap.xml");
   revalidatePath("/admin");
+  revalidatePath("/control-room");
+}
+
+async function upsertRecordDual(params: {
+  supabase: SupabaseClient | null;
+  table: string;
+  localKey: LocalCollectionKey;
+  id: string | undefined;
+  data: Record<string, unknown>;
+  createMsg: string;
+  updateMsg: string;
+}): Promise<ActionResult> {
+  if (params.supabase) {
+    const result = params.id
+      ? await params.supabase
+          .from(params.table)
+          .update(params.data)
+          .eq("id", params.id)
+      : await params.supabase.from(params.table).insert(params.data);
+    if (result.error) return { ok: false, message: result.error.message };
+    return {
+      ok: true,
+      message: params.id ? params.updateMsg : params.createMsg,
+    };
+  }
+
+  await updateLocalStore((state: LocalPortfolioState) => {
+    const list = state[params.localKey] as unknown as Array<{
+      id: string;
+      display_order?: number;
+    }>;
+    (state[params.localKey] as unknown) = upsertLocalRecord(
+      list,
+      params.id,
+      params.data
+    );
+  });
+
+  return {
+    ok: true,
+    message: params.id ? params.updateMsg : params.createMsg,
+  };
+}
+
+async function deleteRecordDual(params: {
+  supabase: SupabaseClient | null;
+  table: string;
+  localKey: LocalCollectionKey | "messages" | "megaItems";
+  id: string;
+  successMsg: string;
+}): Promise<ActionResult> {
+  if (params.supabase) {
+    const { error } = await params.supabase
+      .from(params.table)
+      .delete()
+      .eq("id", params.id);
+    if (error) return { ok: false, message: error.message };
+    return { ok: true, message: params.successMsg };
+  }
+
+  await updateLocalStore((state: LocalPortfolioState) => {
+    const list = state[params.localKey] as unknown as Array<{ id: string }>;
+    (state[params.localKey] as unknown) = list.filter(
+      (item) => item.id !== params.id
+    );
+  });
+
+  return { ok: true, message: params.successMsg };
 }
 
 export async function signOutAdminAction() {
-  const auth = await verifyAdminApiRequest();
-  if (auth.ok) {
-    await auth.supabase.auth.signOut();
+  const cookieStore = await cookies();
+  cookieStore.delete(FIREBASE_SESSION_COOKIE_NAME);
+
+  const session = await getAdminSession().catch(() => null);
+  if (session?.authMethod === "supabase") {
+    const supabase = await createServerSupabaseClient();
+    await supabase?.auth.signOut();
   }
-  redirect("/admin/login");
+  redirect("/control-room/login");
 }
 
 export async function updateProfileAction(
@@ -50,11 +141,21 @@ export async function updateProfileAction(
     };
   }
 
-  const { error } = await auth.supabase
-    .from("profiles")
-    .upsert({ slug: "primary", ...parsed.data }, { onConflict: "slug" });
+  if (auth.supabase) {
+    const { error } = await auth.supabase
+      .from("profiles")
+      .upsert({ slug: "primary", ...parsed.data }, { onConflict: "slug" });
+    if (error) return { ok: false, message: error.message };
+  } else {
+    await updateLocalStore((state) => {
+      state.profile = {
+        ...state.profile,
+        ...parsed.data,
+        updated_at: new Date().toISOString(),
+      };
+    });
+  }
 
-  if (error) return { ok: false, message: error.message };
   invalidatePortfolioCache();
   return { ok: true, message: "Profile updated and published." };
 }
@@ -74,29 +175,37 @@ export async function upsertProjectAction(
   }
 
   const { id, ...rest } = parsed.data;
-  const result = id
-    ? await auth.supabase.from("projects").update(rest).eq("id", id)
-    : await auth.supabase.from("projects").insert(rest);
-
-  if (result.error) return { ok: false, message: result.error.message };
+  const res = await upsertRecordDual({
+    supabase: auth.supabase,
+    table: "projects",
+    localKey: "projects",
+    id,
+    data: { ...rest, updated_at: new Date().toISOString() },
+    createMsg: "Project created successfully.",
+    updateMsg: "Project updated successfully.",
+  });
+  if (!res.ok) return res;
 
   updateTag(`project:${rest.slug}`);
   revalidatePath(`/projects/${rest.slug}`);
   invalidatePortfolioCache();
-  return {
-    ok: true,
-    message: id ? "Project updated successfully." : "Project created successfully.",
-  };
+  return res;
 }
 
 export async function deleteProjectAction(id: string): Promise<ActionResult> {
   const auth = await verifyAdminApiRequest();
   if (!auth.ok) return { ok: false, message: auth.error };
 
-  const { error } = await auth.supabase.from("projects").delete().eq("id", id);
-  if (error) return { ok: false, message: error.message };
+  const res = await deleteRecordDual({
+    supabase: auth.supabase,
+    table: "projects",
+    localKey: "projects",
+    id,
+    successMsg: "Project deleted.",
+  });
+  if (!res.ok) return res;
   invalidatePortfolioCache();
-  return { ok: true, message: "Project deleted." };
+  return res;
 }
 
 export async function addProjectImageAction(input: {
@@ -115,15 +224,26 @@ export async function addProjectImageAction(input: {
     };
   }
 
-  const { error } = await auth.supabase.from("project_images").insert({
-    project_id: input.project_id,
-    image_url: input.image_url,
-    alt_text: input.alt_text.trim(),
-    caption: input.caption?.trim() || null,
-    is_published: true,
-  });
+  if (auth.supabase) {
+    const { error } = await auth.supabase.from("project_images").insert({
+      project_id: input.project_id,
+      image_url: input.image_url,
+      alt_text: input.alt_text.trim(),
+      caption: input.caption?.trim() || null,
+      is_published: true,
+    });
+    if (error) return { ok: false, message: error.message };
+  } else {
+    const { result } = await updateLocalStore((state) => {
+      const added = addImageToLocalProject(state.projects, input);
+      state.projects = added.projects;
+      return added.ok;
+    });
+    if (!result) {
+      return { ok: false, message: "Target project not found." };
+    }
+  }
 
-  if (error) return { ok: false, message: error.message };
   invalidatePortfolioCache();
   return { ok: true, message: "Project screenshot added." };
 }
@@ -134,11 +254,18 @@ export async function deleteProjectImageAction(
   const auth = await verifyAdminApiRequest();
   if (!auth.ok) return { ok: false, message: auth.error };
 
-  const { error } = await auth.supabase
-    .from("project_images")
-    .delete()
-    .eq("id", imageId);
-  if (error) return { ok: false, message: error.message };
+  if (auth.supabase) {
+    const { error } = await auth.supabase
+      .from("project_images")
+      .delete()
+      .eq("id", imageId);
+    if (error) return { ok: false, message: error.message };
+  } else {
+    await updateLocalStore((state) => {
+      state.projects = removeImageFromLocalProject(state.projects, imageId);
+    });
+  }
+
   invalidatePortfolioCache();
   return { ok: true, message: "Screenshot removed." };
 }
@@ -158,23 +285,34 @@ export async function upsertSkillAction(
   }
 
   const { id, ...rest } = parsed.data;
-  const result = id
-    ? await auth.supabase.from("skills").update(rest).eq("id", id)
-    : await auth.supabase.from("skills").insert(rest);
-
-  if (result.error) return { ok: false, message: result.error.message };
+  const res = await upsertRecordDual({
+    supabase: auth.supabase,
+    table: "skills",
+    localKey: "skills",
+    id,
+    data: rest,
+    createMsg: "Skill added.",
+    updateMsg: "Skill updated.",
+  });
+  if (!res.ok) return res;
   invalidatePortfolioCache();
-  return { ok: true, message: id ? "Skill updated." : "Skill added." };
+  return res;
 }
 
 export async function deleteSkillAction(id: string): Promise<ActionResult> {
   const auth = await verifyAdminApiRequest();
   if (!auth.ok) return { ok: false, message: auth.error };
 
-  const { error } = await auth.supabase.from("skills").delete().eq("id", id);
-  if (error) return { ok: false, message: error.message };
+  const res = await deleteRecordDual({
+    supabase: auth.supabase,
+    table: "skills",
+    localKey: "skills",
+    id,
+    successMsg: "Skill deleted.",
+  });
+  if (!res.ok) return res;
   invalidatePortfolioCache();
-  return { ok: true, message: "Skill deleted." };
+  return res;
 }
 
 export async function upsertExperienceAction(
@@ -192,16 +330,18 @@ export async function upsertExperienceAction(
   }
 
   const { id, ...rest } = parsed.data;
-  const result = id
-    ? await auth.supabase.from("experiences").update(rest).eq("id", id)
-    : await auth.supabase.from("experiences").insert(rest);
-
-  if (result.error) return { ok: false, message: result.error.message };
+  const res = await upsertRecordDual({
+    supabase: auth.supabase,
+    table: "experiences",
+    localKey: "experiences",
+    id,
+    data: rest,
+    createMsg: "Experience entry created.",
+    updateMsg: "Experience entry updated.",
+  });
+  if (!res.ok) return res;
   invalidatePortfolioCache();
-  return {
-    ok: true,
-    message: id ? "Experience entry updated." : "Experience entry created.",
-  };
+  return res;
 }
 
 export async function deleteExperienceAction(
@@ -210,13 +350,16 @@ export async function deleteExperienceAction(
   const auth = await verifyAdminApiRequest();
   if (!auth.ok) return { ok: false, message: auth.error };
 
-  const { error } = await auth.supabase
-    .from("experiences")
-    .delete()
-    .eq("id", id);
-  if (error) return { ok: false, message: error.message };
+  const res = await deleteRecordDual({
+    supabase: auth.supabase,
+    table: "experiences",
+    localKey: "experiences",
+    id,
+    successMsg: "Experience entry deleted.",
+  });
+  if (!res.ok) return res;
   invalidatePortfolioCache();
-  return { ok: true, message: "Experience entry deleted." };
+  return res;
 }
 
 export async function upsertCertificationAction(
@@ -234,16 +377,18 @@ export async function upsertCertificationAction(
   }
 
   const { id, ...rest } = parsed.data;
-  const result = id
-    ? await auth.supabase.from("certifications").update(rest).eq("id", id)
-    : await auth.supabase.from("certifications").insert(rest);
-
-  if (result.error) return { ok: false, message: result.error.message };
+  const res = await upsertRecordDual({
+    supabase: auth.supabase,
+    table: "certifications",
+    localKey: "certifications",
+    id,
+    data: rest,
+    createMsg: "Certification created.",
+    updateMsg: "Certification updated.",
+  });
+  if (!res.ok) return res;
   invalidatePortfolioCache();
-  return {
-    ok: true,
-    message: id ? "Certification updated." : "Certification created.",
-  };
+  return res;
 }
 
 export async function deleteCertificationAction(
@@ -252,13 +397,16 @@ export async function deleteCertificationAction(
   const auth = await verifyAdminApiRequest();
   if (!auth.ok) return { ok: false, message: auth.error };
 
-  const { error } = await auth.supabase
-    .from("certifications")
-    .delete()
-    .eq("id", id);
-  if (error) return { ok: false, message: error.message };
+  const res = await deleteRecordDual({
+    supabase: auth.supabase,
+    table: "certifications",
+    localKey: "certifications",
+    id,
+    successMsg: "Certification deleted.",
+  });
+  if (!res.ok) return res;
   invalidatePortfolioCache();
-  return { ok: true, message: "Certification deleted." };
+  return res;
 }
 
 export async function upsertEducationAction(
@@ -276,26 +424,34 @@ export async function upsertEducationAction(
   }
 
   const { id, ...rest } = parsed.data;
-  const result = id
-    ? await auth.supabase.from("education").update(rest).eq("id", id)
-    : await auth.supabase.from("education").insert(rest);
-
-  if (result.error) return { ok: false, message: result.error.message };
+  const res = await upsertRecordDual({
+    supabase: auth.supabase,
+    table: "education",
+    localKey: "education",
+    id,
+    data: rest,
+    createMsg: "Education record created.",
+    updateMsg: "Education record updated.",
+  });
+  if (!res.ok) return res;
   invalidatePortfolioCache();
-  return {
-    ok: true,
-    message: id ? "Education record updated." : "Education record created.",
-  };
+  return res;
 }
 
 export async function deleteEducationAction(id: string): Promise<ActionResult> {
   const auth = await verifyAdminApiRequest();
   if (!auth.ok) return { ok: false, message: auth.error };
 
-  const { error } = await auth.supabase.from("education").delete().eq("id", id);
-  if (error) return { ok: false, message: error.message };
+  const res = await deleteRecordDual({
+    supabase: auth.supabase,
+    table: "education",
+    localKey: "education",
+    id,
+    successMsg: "Education record deleted.",
+  });
+  if (!res.ok) return res;
   invalidatePortfolioCache();
-  return { ok: true, message: "Education record deleted." };
+  return res;
 }
 
 export async function updateGitHubRepoOverrideAction(input: {
@@ -308,17 +464,33 @@ export async function updateGitHubRepoOverrideAction(input: {
   const auth = await verifyAdminApiRequest();
   if (!auth.ok) return { ok: false, message: auth.error };
 
-  const { error } = await auth.supabase
-    .from("github_repos")
-    .update({
-      override_description: input.override_description?.trim() || null,
-      is_visible: input.is_visible,
-      is_featured: input.is_featured,
-      ownership_verified: input.ownership_verified,
-    })
-    .eq("id", input.id);
+  if (auth.supabase) {
+    const { error } = await auth.supabase
+      .from("github_repos")
+      .update({
+        override_description: input.override_description?.trim() || null,
+        is_visible: input.is_visible,
+        is_featured: input.is_featured,
+        ownership_verified: input.ownership_verified,
+      })
+      .eq("id", input.id);
+    if (error) return { ok: false, message: error.message };
+  } else {
+    await updateLocalStore((state) => {
+      state.githubRepos = state.githubRepos.map((repo) =>
+        repo.id === input.id
+          ? {
+              ...repo,
+              override_description: input.override_description?.trim() || null,
+              is_visible: input.is_visible,
+              is_featured: input.is_featured,
+              ownership_verified: input.ownership_verified,
+            }
+          : repo
+      );
+    });
+  }
 
-  if (error) return { ok: false, message: error.message };
   invalidatePortfolioCache();
   return { ok: true, message: "GitHub repository configuration updated." };
 }
@@ -330,13 +502,22 @@ export async function updateContactMessageStatusAction(
   const auth = await verifyAdminApiRequest();
   if (!auth.ok) return { ok: false, message: auth.error };
 
-  const { error } = await auth.supabase
-    .from("contact_messages")
-    .update({ status })
-    .eq("id", id);
+  if (auth.supabase) {
+    const { error } = await auth.supabase
+      .from("contact_messages")
+      .update({ status })
+      .eq("id", id);
+    if (error) return { ok: false, message: error.message };
+  } else {
+    await updateLocalStore((state) => {
+      state.messages = state.messages.map((msg) =>
+        msg.id === id ? { ...msg, status } : msg
+      );
+    });
+  }
 
-  if (error) return { ok: false, message: error.message };
   revalidatePath("/admin");
+  revalidatePath("/control-room");
   return { ok: true, message: `Message marked as ${status}.` };
 }
 
@@ -346,14 +527,17 @@ export async function deleteContactMessageAction(
   const auth = await verifyAdminApiRequest();
   if (!auth.ok) return { ok: false, message: auth.error };
 
-  const { error } = await auth.supabase
-    .from("contact_messages")
-    .delete()
-    .eq("id", id);
-
-  if (error) return { ok: false, message: error.message };
+  const res = await deleteRecordDual({
+    supabase: auth.supabase,
+    table: "contact_messages",
+    localKey: "messages",
+    id,
+    successMsg: "Message deleted.",
+  });
+  if (!res.ok) return res;
   revalidatePath("/admin");
-  return { ok: true, message: "Message deleted." };
+  revalidatePath("/control-room");
+  return res;
 }
 
 export async function updateSiteSettingsAction(
@@ -370,11 +554,20 @@ export async function updateSiteSettingsAction(
     };
   }
 
-  const { error } = await auth.supabase
-    .from("site_settings")
-    .upsert({ site_key: "global", ...parsed.data }, { onConflict: "site_key" });
+  if (auth.supabase) {
+    const { error } = await auth.supabase
+      .from("site_settings")
+      .upsert({ site_key: "global", ...parsed.data }, { onConflict: "site_key" });
+    if (error) return { ok: false, message: error.message };
+  } else {
+    await updateLocalStore((state) => {
+      state.siteSettings = {
+        ...state.siteSettings,
+        ...parsed.data,
+      };
+    });
+  }
 
-  if (error) return { ok: false, message: error.message };
   invalidatePortfolioCache();
   return { ok: true, message: "SEO and website settings saved." };
 }
@@ -394,20 +587,19 @@ export async function upsertMegaSourceAction(
   }
 
   const { id, ...rest } = parsed.data;
-  const result = id
-    ? await auth.supabase
-        .from("mega_library_sources")
-        .update(rest)
-        .eq("id", id)
-    : await auth.supabase.from("mega_library_sources").insert(rest);
-
-  if (result.error) return { ok: false, message: result.error.message };
+  const res = await upsertRecordDual({
+    supabase: auth.supabase,
+    table: "mega_library_sources",
+    localKey: "megaSources",
+    id,
+    data: { ...rest, last_synced_at: null },
+    createMsg: "MEGA source added. Click Sync to load files.",
+    updateMsg: "MEGA source updated.",
+  });
+  if (!res.ok) return res;
   clearMegaCacheForTests();
   invalidatePortfolioCache();
-  return {
-    ok: true,
-    message: id ? "MEGA source updated." : "MEGA source added. Click Sync to load files.",
-  };
+  return res;
 }
 
 export async function deleteMegaSourceAction(
@@ -416,18 +608,17 @@ export async function deleteMegaSourceAction(
   const auth = await verifyAdminApiRequest();
   if (!auth.ok) return { ok: false, message: auth.error };
 
-  const { error } = await auth.supabase
-    .from("mega_library_sources")
-    .delete()
-    .eq("id", id);
-
-  if (error) return { ok: false, message: error.message };
+  const res = await deleteRecordDual({
+    supabase: auth.supabase,
+    table: "mega_library_sources",
+    localKey: "megaSources",
+    id,
+    successMsg: "MEGA source removed from portfolio index (files untouched).",
+  });
+  if (!res.ok) return res;
   clearMegaCacheForTests();
   invalidatePortfolioCache();
-  return {
-    ok: true,
-    message: "MEGA source removed from portfolio index (MEGA Cloud files untouched).",
-  };
+  return res;
 }
 
 export async function updateMegaItemAction(
@@ -445,12 +636,20 @@ export async function updateMegaItemAction(
   }
 
   const { id, ...rest } = parsed.data;
-  const { error } = await auth.supabase
-    .from("mega_library_items")
-    .update(rest)
-    .eq("id", id);
+  if (auth.supabase) {
+    const { error } = await auth.supabase
+      .from("mega_library_items")
+      .update(rest)
+      .eq("id", id);
+    if (error) return { ok: false, message: error.message };
+  } else {
+    await updateLocalStore((state) => {
+      state.megaItems = state.megaItems.map((item) =>
+        item.id === id ? { ...item, ...rest } : item
+      );
+    });
+  }
 
-  if (error) return { ok: false, message: error.message };
   clearMegaCacheForTests();
   invalidatePortfolioCache();
   return { ok: true, message: "Library item visibility/category updated." };
@@ -462,16 +661,15 @@ export async function deleteMegaItemAction(
   const auth = await verifyAdminApiRequest();
   if (!auth.ok) return { ok: false, message: auth.error };
 
-  const { error } = await auth.supabase
-    .from("mega_library_items")
-    .delete()
-    .eq("id", id);
-
-  if (error) return { ok: false, message: error.message };
+  const res = await deleteRecordDual({
+    supabase: auth.supabase,
+    table: "mega_library_items",
+    localKey: "megaItems",
+    id,
+    successMsg: "Removed from portfolio catalog (source file untouched).",
+  });
+  if (!res.ok) return res;
   clearMegaCacheForTests();
   invalidatePortfolioCache();
-  return {
-    ok: true,
-    message: "Removed from portfolio catalog (MEGA Cloud file untouched).",
-  };
+  return res;
 }

@@ -1,6 +1,7 @@
 import zlib from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SEED_PORTFOLIO_DATA } from "@/data/seed-portfolio";
+import { APPROVED_MEGA_CAREER_ASSETS, getApprovedMegaCareerAsset } from "@/lib/mega-portfolio-map";
 import { extractZipTextEntry, parseDocxResumeBlocks } from "@/lib/docx-preview";
 import {
   clearGitHubCacheForTests,
@@ -28,8 +29,8 @@ describe("GOKULPRASANTH S Portfolio Seed & Authenticity Guardrails", () => {
     expect(SEED_PORTFOLIO_DATA.certifications).toHaveLength(27);
   });
 
-  it("wires server-side resume endpoint without fabricating GitHub/demo URLs", () => {
-    expect(SEED_PORTFOLIO_DATA.profile.github_verified).toBe(false);
+  it("wires verified GitHub handle, server-side resume endpoint, and project previews without fabricating demo URLs", () => {
+    expect(SEED_PORTFOLIO_DATA.profile.github_verified).toBe(true);
     expect(SEED_PORTFOLIO_DATA.profile.hero_portrait_url).toBeNull();
     expect(SEED_PORTFOLIO_DATA.profile.resume_url).toBe("/api/resume");
     expect(SEED_PORTFOLIO_DATA.profile.resume_filename).toBe(
@@ -38,20 +39,26 @@ describe("GOKULPRASANTH S Portfolio Seed & Authenticity Guardrails", () => {
     for (const project of SEED_PORTFOLIO_DATA.projects) {
       expect(project.github_url).toBeNull();
       expect(project.live_demo_url).toBeNull();
+      expect(project.thumbnail_url).toMatch(/^\/images\/projects\/.+\.svg$/);
     }
+    for (const cert of SEED_PORTFOLIO_DATA.certifications) {
+      expect(cert.mega_node_id).toBeTruthy();
+      expect(getApprovedMegaCareerAsset(cert.mega_node_id!)).not.toBeNull();
+    }
+    expect(APPROVED_MEGA_CAREER_ASSETS.length).toBeGreaterThanOrEqual(40);
   });
 
-  it("includes Vision Technologies in Education, 4 internships, and completed B.Sc. Computer Science details", () => {
+  it("includes Besant Technologies in Education, 4 internships, and completed B.Sc. Computer Science details", () => {
     const internships = SEED_PORTFOLIO_DATA.experiences.filter(
       (e) => e.entry_type === "internship"
     );
     expect(internships).toHaveLength(4);
 
-    const vision = SEED_PORTFOLIO_DATA.education.find((e) =>
-      e.institution.includes("Vision Technologies")
+    const besant = SEED_PORTFOLIO_DATA.education.find((e) =>
+      e.institution.includes("Besant Technologies")
     );
-    expect(vision?.institution).toBe("Vision Technologies");
-    expect(vision?.degree_or_program).toBe(
+    expect(besant?.institution).toBe("Besant Technologies");
+    expect(besant?.degree_or_program).toBe(
       "Python Full Stack Developer and MERN Stack Developer"
     );
 

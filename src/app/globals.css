@@ -5,6 +5,7 @@
   --bg-secondary: #101622;
   --bg-card: #141c2a;
   --accent-cyan: #39ddf5;
+  --accent-blue: #3b82f6;
   --accent-violet: #9270ff;
   --text-primary: #f4f7fb;
   --text-muted: #9aa7b8;
@@ -27,6 +28,12 @@ html {
   overflow-x: clip;
   max-width: 100%;
   scroll-snap-type: y proximity;
+}
+
+@media (max-width: 768px) {
+  html {
+    scroll-snap-type: none;
+  }
 }
 
 body {
@@ -56,8 +63,10 @@ h4,
 #about,
 #skills,
 #projects,
+#internships,
 #education,
 #certifications,
+#github,
 #contact {
   scroll-snap-align: start;
 }
@@ -106,6 +115,16 @@ section[id] {
   animation: nexusFloat 6s ease-in-out infinite;
 }
 
+@keyframes gridDrift {
+  0%,
+  100% {
+    background-position: 0 0, 0 0, 50% 40%;
+  }
+  50% {
+    background-position: 0 28px, 28px 0, 50% 44%;
+  }
+}
+
 /* Accessible focus outline */
 :focus-visible {
   outline: 2px solid var(--accent-cyan);
@@ -118,7 +137,8 @@ section[id] {
     scroll-behavior: auto;
     scroll-snap-type: none;
   }
-  .nexus-float-slow {
+  .nexus-float-slow,
+  .portfolio-grid {
     animation: none !important;
   }
   .nexus-card-interactive,
@@ -128,12 +148,13 @@ section[id] {
   }
 }
 
-/* Portfolio grid background */
+/* Portfolio grid & cyber network background */
 .portfolio-grid {
   background-image:
-    linear-gradient(rgba(57, 221, 245, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(57, 221, 245, 0.035) 1px, transparent 1px),
-    radial-gradient(circle at 50% 40%, rgba(57, 221, 245, 0.055), transparent 36%);
+    linear-gradient(rgba(57, 221, 245, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(59, 130, 246, 0.04) 1px, transparent 1px),
+    radial-gradient(circle at 50% 40%, rgba(57, 221, 245, 0.07), transparent 42%);
   background-size: 54px 54px, 54px 54px, 100% 100%;
-  mask-image: linear-gradient(to bottom, black 0%, black 86%, transparent 100%);
+  mask-image: linear-gradient(to bottom, black 0%, black 88%, transparent 100%);
+  animation: gridDrift 16s ease-in-out infinite;
 }

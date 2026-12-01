@@ -15,11 +15,18 @@ export function Reveal({ children, className = "", delayMs = 0 }: RevealProps) {
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
+      const id = window.requestAnimationFrame(() => setVisible(true));
+      return () => window.cancelAnimationFrame(id);
     }
 
     const node = ref.current;
     if (!node) return;
+
+    const rect = node.getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.96) {
+      const id = window.requestAnimationFrame(() => setVisible(true));
+      return () => window.cancelAnimationFrame(id);
+    }
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -31,7 +38,7 @@ export function Reveal({ children, className = "", delayMs = 0 }: RevealProps) {
           }
         }
       },
-      { threshold: 0.08, rootMargin: "0px 0px -30px 0px" }
+      { threshold: 0.05, rootMargin: "0px 0px -20px 0px" }
     );
 
     observer.observe(node);

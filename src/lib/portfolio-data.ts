@@ -1,5 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { SEED_PORTFOLIO_DATA } from "@/data/seed-portfolio";
+import { getLocalPublicPortfolioBundle } from "@/lib/local-portfolio-store";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import type {
@@ -22,12 +23,12 @@ export async function getPortfolioData(): Promise<PortfolioDataBundle> {
   cacheTag("portfolio");
 
   if (!isSupabaseConfigured()) {
-    return SEED_PORTFOLIO_DATA;
+    return getLocalPublicPortfolioBundle();
   }
 
   const supabase = createPublicSupabaseClient();
   if (!supabase) {
-    return SEED_PORTFOLIO_DATA;
+    return getLocalPublicPortfolioBundle();
   }
 
   try {
@@ -101,7 +102,7 @@ export async function getPortfolioData(): Promise<PortfolioDataBundle> {
     ]);
 
     if (profileRes.error && projectsRes.error) {
-      return SEED_PORTFOLIO_DATA;
+      return getLocalPublicPortfolioBundle();
     }
 
     const imagesByProject = new Map<string, ProjectImageRecord[]>();
@@ -120,7 +121,7 @@ export async function getPortfolioData(): Promise<PortfolioDataBundle> {
 
     const hasDatabaseContent = Boolean(profileRes.data || dbProjects.length > 0);
     if (!hasDatabaseContent) {
-      return SEED_PORTFOLIO_DATA;
+      return getLocalPublicPortfolioBundle();
     }
 
     return {
@@ -155,7 +156,7 @@ export async function getPortfolioData(): Promise<PortfolioDataBundle> {
       githubRepos: (githubReposRes.data as GitHubRepoRecord[] | null) ?? [],
     };
   } catch {
-    return SEED_PORTFOLIO_DATA;
+    return getLocalPublicPortfolioBundle();
   }
 }
 

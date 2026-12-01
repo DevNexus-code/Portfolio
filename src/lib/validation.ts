@@ -39,6 +39,8 @@ const optionalHttpOrLocalPath = z
     { message: "URL must start with https://, http://, or /" }
   );
 
+const optionalRecordId = z.string().trim().min(1).max(120).optional();
+
 export const contactSubmissionSchema = z.object({
   sender_name: z
     .string()
@@ -86,7 +88,7 @@ export const profileUpdateSchema = z.object({
     "unavailable",
   ]),
   availability_label: z.string().trim().min(2).max(120),
-  hero_portrait_url: optionalHttpUrl,
+  hero_portrait_url: optionalHttpOrLocalPath,
   hero_portrait_alt: z.string().trim().min(4).max(200),
   resume_url: optionalHttpOrLocalPath,
   resume_filename: z.string().trim().max(180).optional().nullable(),
@@ -104,7 +106,7 @@ export const profileUpdateSchema = z.object({
 });
 
 export const projectUpsertSchema = z.object({
-  id: z.string().uuid().optional(),
+  id: optionalRecordId,
   slug: z
     .string()
     .trim()
@@ -125,14 +127,14 @@ export const projectUpsertSchema = z.object({
   dev_status: z.string().trim().min(2).max(60),
   github_url: optionalHttpUrl,
   live_demo_url: optionalHttpUrl,
-  thumbnail_url: optionalHttpUrl,
+  thumbnail_url: optionalHttpOrLocalPath,
   is_featured: z.boolean().default(false),
   is_published: z.boolean().default(true),
   display_order: z.number().int().min(0).max(999).default(0),
 });
 
 export const skillUpsertSchema = z.object({
-  id: z.string().uuid().optional(),
+  id: optionalRecordId,
   name: z.string().trim().min(1).max(80),
   category: z.string().trim().min(2).max(80),
   display_order: z.number().int().min(0).max(999).default(0),
@@ -140,7 +142,7 @@ export const skillUpsertSchema = z.object({
 });
 
 export const experienceUpsertSchema = z.object({
-  id: z.string().uuid().optional(),
+  id: optionalRecordId,
   organization: z.string().trim().min(2).max(160),
   role_title: z.string().trim().min(2).max(180),
   entry_type: z.enum(["internship", "training", "additional_training"]),
@@ -153,14 +155,14 @@ export const experienceUpsertSchema = z.object({
 });
 
 export const certificationUpsertSchema = z.object({
-  id: z.string().uuid().optional(),
+  id: optionalRecordId,
   title: z.string().trim().min(2).max(220),
   provider: z.string().trim().min(2).max(120),
   issue_date: z.string().trim().max(80).optional().nullable(),
   valid_until: z.string().trim().max(100).optional().nullable(),
   credential_id: z.string().trim().max(120).optional().nullable(),
   credential_url: optionalHttpUrl,
-  certificate_image_url: optionalHttpUrl,
+  certificate_image_url: optionalHttpOrLocalPath,
   verification_status: z.enum(["verified", "pending_verification", "self_reported"]),
   category: z.string().trim().min(2).max(80).default("Technical"),
   display_order: z.number().int().min(0).max(999).default(0),
@@ -168,7 +170,7 @@ export const certificationUpsertSchema = z.object({
 });
 
 export const educationUpsertSchema = z.object({
-  id: z.string().uuid().optional(),
+  id: optionalRecordId,
   institution: z.string().trim().min(2).max(200),
   degree_or_program: z.string().trim().min(2).max(180),
   university_or_board: z.string().trim().max(160).optional().nullable(),
@@ -184,7 +186,7 @@ export const siteSettingsUpdateSchema = z.object({
   site_title: z.string().trim().min(5).max(160),
   site_description: z.string().trim().min(10).max(320),
   canonical_url: z.string().trim().url(),
-  og_image_url: optionalHttpUrl,
+  og_image_url: optionalHttpOrLocalPath,
   seo_keywords: z.array(z.string().trim().min(1).max(60)),
   hero_badge_text: z.string().trim().min(2).max(120),
   show_availability_badge: z.boolean(),
@@ -226,7 +228,7 @@ export function isValidMegaShareUrl(value: string): boolean {
 
 export const megaSourceUpsertSchema = z
   .object({
-    id: z.string().uuid().optional(),
+    id: optionalRecordId,
     label: z.string().trim().min(2).max(120),
     source_type: z.enum(["shared_url", "approved_account_folder"]),
     mega_url: z.string().trim().optional().nullable(),
@@ -258,7 +260,7 @@ export const megaSourceUpsertSchema = z
   });
 
 export const megaItemUpdateSchema = z.object({
-  id: z.string().uuid(),
+  id: z.string().trim().min(1).max(120),
   override_category: z.enum(DIGITAL_LIBRARY_CATEGORIES).optional().nullable(),
   is_approved_public: z.boolean(),
   is_published: z.boolean(),

@@ -1,5 +1,5 @@
 -- ==============================================================================
--- Seed Data for GOKULPRASANTH S — NEXUS Portfolio
+-- Seed Data for GOKULPRASANTH S — Developer Portfolio
 -- Contains strictly verified portfolio facts without fabricated metrics or URLs.
 -- Safe to run repeatedly using ON CONFLICT upserts.
 -- ==============================================================================
@@ -30,13 +30,13 @@ insert into public.profiles (
 )
 values (
   'primary',
-  'NEXUS',
+  'GOKULPRASANTH S',
   'GOKULPRASANTH S',
   'FULL STACK DEVELOPER',
   'FULL STACK DEVELOPMENT',
   'Python | MERN | Web Development',
-  'B.Sc. Computer Science graduate (Government Arts and Science College, Tirupattur — Thiruvalluvar University, April 2026) training as a Python Full Stack Developer and MERN Stack Developer at Vision Technologies. Hands-on experience across full-stack web applications, REST APIs, relational and NoSQL databases, and responsive user interfaces through internships and independent projects.',
-  'Bengaluru, Karnataka, India',
+  'B.Sc. Computer Science graduate (Government Arts And Science College, Tirupattur — Thiruvalluvar University, April 2026) training as a Python Full Stack Developer and MERN Stack Developer at Besant Technologies. Hands-on experience across full-stack web applications, REST APIs, relational and NoSQL databases, cybersecurity fundamentals, and responsive user interfaces through internships and independent projects.',
+  'Tirupattur, Tamil Nadu, India',
   'prasanthgokul736@gmail.com',
   '+91 7094610210',
   'open_to_opportunities',
@@ -47,7 +47,7 @@ values (
   'GOKUL_PRASANTH_S_Resume.docx',
   'DevNexus-code',
   'https://github.com/DevNexus-code',
-  false,
+  true,
   'https://linkedin.com/in/gokulprasanth-s-b29b012a6/',
   true
 )
@@ -61,6 +61,7 @@ on conflict (slug) do update set
   location = excluded.location,
   email = excluded.email,
   phone = excluded.phone,
+  github_verified = excluded.github_verified,
   linkedin_url = excluded.linkedin_url;
 
 -- 2. Site Settings
@@ -80,27 +81,26 @@ insert into public.site_settings (
 )
 values (
   'global',
-  'GOKULPRASANTH S | NEXUS — Python & MERN Full Stack Developer',
-  'Portfolio of GOKULPRASANTH S (NEXUS) — Python Full Stack Developer, MERN Stack Developer, and Full Stack Web Developer based in Bengaluru, India.',
+  'GOKULPRASANTH S | FULL STACK DEVELOPER',
+  'Portfolio of GOKULPRASANTH S — Python Full Stack Developer, MERN Stack Developer, and Full Stack Web Developer based in Tirupattur, Tamil Nadu, India.',
   'http://localhost:3000',
   array[
     'GOKULPRASANTH S',
-    'NEXUS Portfolio',
     'Python Full Stack Developer',
     'MERN Stack Developer',
     'Full Stack Web Developer',
+    'Cybersecurity',
     'Next.js',
     'React',
     'TypeScript',
-    'Supabase',
-    'Bengaluru'
+    'Tirupattur'
   ],
-  'NEXUS // FULL STACK ARCHITECTURE',
+  'FULL STACK DEVELOPER',
   true,
   true,
   true,
   30,
-  'NEXUS Portfolio — Engineered by GOKULPRASANTH S.',
+  'GOKULPRASANTH S — FULL STACK DEVELOPER.',
   true
 )
 on conflict (site_key) do nothing;
@@ -109,7 +109,7 @@ on conflict (site_key) do nothing;
 insert into public.social_links (platform, label, url, is_verified, is_published, display_order)
 values
   ('linkedin', 'LinkedIn', 'https://linkedin.com/in/gokulprasanth-s-b29b012a6/', true, true, 1),
-  ('github', 'GitHub (Resume Handle — Verify Ownership)', 'https://github.com/DevNexus-code', false, true, 2),
+  ('github', 'GitHub', 'https://github.com/DevNexus-code', true, true, 2),
   ('email', 'Email', 'mailto:prasanthgokul736@gmail.com', true, true, 3)
 on conflict (platform) do nothing;
 
@@ -126,26 +126,31 @@ values
   ('React', 'Frontend', 3, true),
   ('Next.js', 'Frontend', 4, true),
   ('Angular', 'Frontend', 5, true),
+  ('Tailwind CSS', 'Frontend', 6, true),
   -- Backend
   ('Node.js', 'Backend', 1, true),
   ('Express.js', 'Backend', 2, true),
   ('REST APIs', 'Backend', 3, true),
   -- Databases
-  ('MongoDB', 'Databases', 1, true),
-  ('PostgreSQL', 'Databases', 2, true),
-  ('Supabase', 'Databases', 3, true),
-  ('Firebase Firestore', 'Databases', 4, true),
+  ('MySQL', 'Databases', 1, true),
+  ('MongoDB', 'Databases', 2, true),
+  ('PostgreSQL', 'Databases', 3, true),
+  ('Oracle Database', 'Databases', 4, true),
+  ('Firebase', 'Databases', 5, true),
+  ('Supabase', 'Databases', 6, true),
   -- Cloud and Platforms
-  ('Firebase', 'Cloud and Platforms', 1, true),
-  ('Supabase', 'Cloud and Platforms', 2, true),
+  ('Vercel', 'Cloud and Platforms', 1, true),
+  ('Firebase Hosting', 'Cloud and Platforms', 2, true),
   ('Oracle Cloud Infrastructure', 'Cloud and Platforms', 3, true),
-  ('GitHub', 'Cloud and Platforms', 4, true),
-  ('GitHub Pages', 'Cloud and Platforms', 5, true),
-  ('MEGA Cloud', 'Cloud and Platforms', 6, true),
+  ('GitHub Pages', 'Cloud and Platforms', 4, true),
   -- Development
   ('Git', 'Development', 1, true),
   ('GitHub', 'Development', 2, true),
-  ('Vercel', 'Development', 3, true)
+  ('Prisma ORM', 'Development', 3, true),
+  -- Cybersecurity
+  ('Password Entropy & Pattern Analysis', 'Cybersecurity', 1, true),
+  ('Role-Based Access Control (RBAC)', 'Cybersecurity', 2, true),
+  ('Input Validation & Audit Logging', 'Cybersecurity', 3, true)
 on conflict (category, name) do nothing;
 
 -- 5. Projects
@@ -459,7 +464,7 @@ values
     true
   ),
   (
-    'Vision Technologies',
+    'Besant Technologies',
     'Python Full Stack Developer and MERN Stack Developer',
     'Professional Full Stack Development Training',
     'Ongoing',

@@ -42,9 +42,9 @@ export function ProjectsSection({ projects }: ProjectsSectionProps) {
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <Reveal>
             <SectionHeading
-              eyebrow="03 // Projects"
+              eyebrow="Projects"
               title="PROJECTS"
-              description="Full-stack web applications, Python security and speech systems, and e-commerce builds structured for GitHub Pages and Vercel links."
+              description="Full-stack web applications, Python security and speech systems, and e-commerce builds."
             />
           </Reveal>
 

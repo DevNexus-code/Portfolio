@@ -8,7 +8,7 @@ interface RateBucket {
 const buckets = new Map<string, RateBucket>();
 
 export function hashClientIp(ip: string): string {
-  const salt = process.env.SUPABASE_SERVICE_ROLE_KEY?.slice(0, 12) || "nexus-local";
+  const salt = process.env.SUPABASE_SERVICE_ROLE_KEY?.slice(0, 12) || "portfolio-local";
   return createHash("sha256").update(`${salt}:${ip}`).digest("hex").slice(0, 24);
 }
 

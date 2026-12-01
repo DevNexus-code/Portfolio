@@ -218,8 +218,24 @@ async function CachedProjectCaseStudy({ slug }: { slug: string }) {
             )}
           </header>
 
+          {/* Large Hero Visual Preview */}
+          {gallery[0] && (
+            <div className="mt-8 overflow-hidden rounded-2xl border border-[#39DDF5]/25 bg-[#0B101B] shadow-2xl">
+              <div className="relative aspect-[16/9] w-full">
+                <Image
+                  src={gallery[0].image_url}
+                  alt={gallery[0].alt_text}
+                  fill
+                  unoptimized={gallery[0].image_url.endsWith(".svg")}
+                  sizes="(max-width: 1024px) 100vw, 1024px"
+                  className="object-cover"
+                />
+              </div>
+            </div>
+          )}
+
           {/* Case Study Sections */}
-          <div className="mt-10 grid gap-6 lg:grid-cols-12">
+          <div className="mt-8 grid gap-6 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-8">
               <section className="nexus-card rounded-xl p-6">
                 <h2 className="font-display text-lg font-bold text-[#F4F7FB]">
@@ -287,6 +303,7 @@ async function CachedProjectCaseStudy({ slug }: { slug: string }) {
                             src={img.image_url}
                             alt={img.alt_text}
                             fill
+                            unoptimized={img.image_url.endsWith(".svg")}
                             sizes="(max-width: 768px) 100vw, 420px"
                             className="object-cover"
                           />

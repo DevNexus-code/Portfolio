@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { verifyAdminApiRequest } from "@/lib/auth/admin";
+import { readLocalStore, updateLocalStore } from "@/lib/local-portfolio-store";
 import {
   clearMegaCacheForTests,
   readMegaApprovedAccountFolderReadOnly,
@@ -21,24 +23,47 @@ export async function POST(request: NextRequest) {
     body = {};
   }
 
-  let query = auth.supabase
-    .from("mega_library_sources")
-    .select("*")
-    .eq("is_published", true);
+  let sourceList: MegaLibrarySourceRecord[] = [];
+  let existingItems: Array<{
+    external_key: string;
+    override_category: MegaLibrarySourceRecord["default_category"];
+    is_approved_public: boolean;
+    is_published: boolean;
+  }> = [];
 
-  if (body.sourceId) {
-    query = query.eq("id", body.sourceId);
-  }
+  if (auth.supabase) {
+    let query = auth.supabase
+      .from("mega_library_sources")
+      .select("*")
+      .eq("is_published", true);
 
-  const { data: sources, error: sourceErr } = await query;
-  if (sourceErr) {
-    return NextResponse.json(
-      { error: `Failed to read MEGA sources: ${sourceErr.message}` },
-      { status: 500 }
+    if (body.sourceId) {
+      query = query.eq("id", body.sourceId);
+    }
+
+    const { data: sources, error: sourceErr } = await query;
+    if (sourceErr) {
+      return NextResponse.json(
+        { error: `Failed to read MEGA sources: ${sourceErr.message}` },
+        { status: 500 }
+      );
+    }
+    sourceList = (sources ?? []) as MegaLibrarySourceRecord[];
+
+    const { data: dbExisting } = await auth.supabase
+      .from("mega_library_items")
+      .select(
+        "external_key, override_category, is_approved_public, is_published"
+      );
+    existingItems = dbExisting ?? [];
+  } else {
+    const localState = await readLocalStore();
+    sourceList = localState.megaSources.filter(
+      (s) => s.is_published && (!body.sourceId || s.id === body.sourceId)
     );
+    existingItems = localState.megaItems;
   }
 
-  const sourceList = (sources ?? []) as MegaLibrarySourceRecord[];
   if (sourceList.length === 0) {
     return NextResponse.json(
       { error: "No active MEGA library sources configured to sync." },
@@ -46,12 +71,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { data: existingItems } = await auth.supabase
-    .from("mega_library_items")
-    .select("external_key, override_category, is_approved_public, is_published");
-
   const existingMap = new Map(
-    (existingItems ?? []).map((row) => [row.external_key, row])
+    existingItems.map((row) => [row.external_key, row])
   );
 
   let totalSynced = 0;
@@ -96,21 +117,49 @@ export async function POST(request: NextRequest) {
           };
         });
 
-        const { error: upsertErr } = await auth.supabase
-          .from("mega_library_items")
-          .upsert(upsertRows, { onConflict: "external_key" });
+        if (auth.supabase) {
+          const { error: upsertErr } = await auth.supabase
+            .from("mega_library_items")
+            .upsert(upsertRows, { onConflict: "external_key" });
 
-        if (upsertErr) {
-          errors.push(`${source.label}: ${upsertErr.message}`);
-          continue;
+          if (upsertErr) {
+            errors.push(`${source.label}: ${upsertErr.message}`);
+            continue;
+          }
+        } else {
+          await updateLocalStore((state) => {
+            const existingIds = new Map(
+              state.megaItems.map((i) => [i.external_key, i.id])
+            );
+            const merged = new Map(
+              state.megaItems.map((i) => [i.external_key, i])
+            );
+            for (const row of upsertRows) {
+              merged.set(row.external_key, {
+                ...row,
+                id: existingIds.get(row.external_key) ?? randomUUID(),
+              });
+            }
+            state.megaItems = Array.from(merged.values());
+          });
         }
         totalSynced += upsertRows.length;
       }
 
-      await auth.supabase
-        .from("mega_library_sources")
-        .update({ last_synced_at: new Date().toISOString() })
-        .eq("id", source.id);
+      if (auth.supabase) {
+        await auth.supabase
+          .from("mega_library_sources")
+          .update({ last_synced_at: new Date().toISOString() })
+          .eq("id", source.id);
+      } else {
+        await updateLocalStore((state) => {
+          state.megaSources = state.megaSources.map((s) =>
+            s.id === source.id
+              ? { ...s, last_synced_at: new Date().toISOString() }
+              : s
+          );
+        });
+      }
     } catch (err) {
       errors.push(
         `${source.label}: ${
@@ -124,6 +173,7 @@ export async function POST(request: NextRequest) {
   revalidateTag("portfolio", "max");
   revalidatePath("/");
   revalidatePath("/admin");
+  revalidatePath("/control-room");
 
   if (totalSynced === 0 && errors.length > 0) {
     return NextResponse.json(

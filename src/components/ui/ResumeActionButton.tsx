@@ -210,7 +210,7 @@ export function ResumeActionButton({
                 <span>Back</span>
               </button>
               <span className="font-mono-tech text-xs text-[#39DDF5]">
-                Verified Resume · MEGA Cloud
+                Verified Resume
               </span>
             </div>
 
@@ -269,7 +269,7 @@ export function ResumeActionButton({
                 aria-hidden="true"
               />
               <p className="font-mono-tech text-xs text-[#9AA7B8]">
-                Loading resume preview from MEGA Cloud...
+                Loading resume preview...
               </p>
             </div>
           )}

@@ -134,7 +134,7 @@
         const loadingMsg = document.createElement("p");
         loadingMsg.style.cssText =
           "padding:2rem;text-align:center;font-size:0.85rem;color:var(--text-muted);";
-        loadingMsg.textContent = "Loading resume preview from MEGA Cloud...";
+        loadingMsg.textContent = "Loading resume preview...";
         libDialogStage.appendChild(loadingMsg);
         if (typeof libDialog.showModal === "function") libDialog.showModal();
         fetch(apiBase + "/api/resume?mode=preview")
@@ -460,7 +460,7 @@
       p.style.cssText =
         "padding:1.5rem;text-align:center;font-size:0.85rem;color:var(--text-muted);";
       p.textContent =
-        "Direct MEGA Cloud file streaming requires the Next.js server API (/api/mega-asset) so account credentials never appear in static JavaScript. Mapped file: " +
+        "Document preview requires the portfolio server API (/api/mega-asset). Mapped file: " +
         opts.fileName;
       libDialogStage.appendChild(p);
       if (typeof libDialog.showModal === "function") libDialog.showModal();
@@ -564,7 +564,7 @@
         const docsTitle = document.createElement("p");
         docsTitle.className = "mono-tech";
         docsTitle.style.cssText = "font-size:0.68rem;text-transform:uppercase;color:var(--text-muted);margin-bottom:0.5rem;";
-        docsTitle.textContent = "Supporting Documents (" + intern.supportingDocs.length + ")";
+        docsTitle.textContent = "Supporting Documents";
         docsWrap.appendChild(docsTitle);
 
         const docList = document.createElement("div");
@@ -628,18 +628,40 @@
     });
   }
 
-  // 5. Certifications Search & Provider Filters
+  // 5. Certifications Search Toggle, Brand Categorization & Full-Card Click
+  const certSearchToggle = document.getElementById("cert-search-toggle");
+  const certSearchBox = document.getElementById("cert-search-box");
+  const certSearchClose = document.getElementById("cert-search-close");
   const certSearchEl = document.getElementById("cert-search-input");
   const certProvidersEl = document.getElementById("cert-provider-filters");
   const certGridEl = document.getElementById("certifications-grid");
-  const certCountEl = document.getElementById("cert-count-label");
   const certEmptyEl = document.getElementById("certifications-empty");
   const resetCertBtn = document.getElementById("reset-cert-filter");
 
+  function certBucket(provider) {
+    const p = (provider || "").toLowerCase();
+    if (p.includes("infosys")) return "Infosys";
+    if (p.includes("oracle")) return "Oracle";
+    if (p.includes("naan")) return "Naan Mudhalvan";
+    if (p.includes("mongo")) return "MongoDB";
+    return "Others";
+  }
+
+  function certLogoPath(cert) {
+    const p = (cert.provider || "").toLowerCase();
+    const t = (cert.title || "").toLowerCase();
+    if (p.includes("infosys")) return "assets/logos/infosys.svg";
+    if (p.includes("oracle")) return "assets/logos/oracle.svg";
+    if (p.includes("naan")) return t.includes("cambridge") ? "assets/logos/cambridge.png" : "assets/logos/naan-mudhalvan.png";
+    if (p.includes("mongo")) return "assets/logos/mongodb.svg";
+    if (p.includes("hubspot")) return "assets/logos/hubspot.svg";
+    if (p.includes("besant")) return "assets/logos/besant-technologies.png";
+    return "assets/logos/tn-govt.png";
+  }
+
   if (certGridEl && certProvidersEl && data) {
-    const providerList = ["All"];
-    data.certifications.forEach(function (c) {
-      if (!providerList.includes(c.provider)) providerList.push(c.provider);
+    const providerList = ["All", "Infosys", "Oracle", "Naan Mudhalvan", "MongoDB", "Others"].filter(function (b) {
+      return b === "All" || data.certifications.some(function (c) { return certBucket(c.provider) === b; });
     });
     let selectedProvider = "All";
     let searchTerm = "";
@@ -665,7 +687,7 @@
       const q = searchTerm.trim().toLowerCase();
       const filtered = data.certifications.filter(function (c) {
         const provMatch =
-          selectedProvider === "All" || c.provider === selectedProvider;
+          selectedProvider === "All" || certBucket(c.provider) === selectedProvider;
         if (!provMatch) return false;
         if (!q) return true;
         return (
@@ -676,51 +698,17 @@
         );
       });
 
-      if (certCountEl) {
-        certCountEl.textContent =
-          "Showing " +
-          filtered.length +
-          " of " +
-          data.certifications.length +
-          " certifications";
-      }
-
       certGridEl.innerHTML = "";
       if (certEmptyEl) certEmptyEl.hidden = filtered.length > 0;
 
       filtered.forEach(function (c) {
         const card = document.createElement("article");
         card.className = "nexus-card nexus-card-interactive card-pad";
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
         card.style.cssText =
-          "display:flex;flex-direction:column;justify-content:space-between;gap:1rem;";
-
-        const top = document.createElement("div");
-        const metaRow = document.createElement("div");
-        metaRow.style.cssText =
-          "display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;";
-
-        const prov = document.createElement("span");
-        prov.className = "badge-chip";
-        prov.style.cssText =
-          "color:#c4b5fd;border-color:rgba(146,112,255,0.35);font-size:0.68rem;";
-        prov.textContent = c.provider;
-
-        const stat = document.createElement("span");
-        stat.className = "badge-chip";
-        stat.style.fontSize = "0.65rem";
-        stat.textContent = c.status;
-
-        metaRow.appendChild(prov);
-        metaRow.appendChild(stat);
-
-        const title = document.createElement("h3");
-        title.style.cssText = "margin-top:0.75rem;font-size:0.9rem;font-weight:600;";
-        const titleBtn = document.createElement("button");
-        titleBtn.type = "button";
-        titleBtn.style.cssText =
-          "background:none;border:none;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;";
-        titleBtn.textContent = c.title;
-        titleBtn.addEventListener("click", function () {
+          "position:relative;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:1rem;";
+        const openThis = function () {
           openCareerMegaPreview({
             title: c.title,
             subtitle: c.provider,
@@ -728,38 +716,68 @@
             fileName: c.fileName,
             previewKind: c.previewKind,
           });
+        };
+        card.addEventListener("click", openThis);
+        card.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openThis();
+          }
         });
-        title.appendChild(titleBtn);
 
-        top.appendChild(metaRow);
+        const wm = document.createElement("img");
+        wm.src = certLogoPath(c);
+        wm.alt = "";
+        wm.setAttribute("aria-hidden", "true");
+        wm.style.cssText =
+          "position:absolute;right:0.75rem;bottom:0.75rem;max-width:7.5rem;max-height:4.5rem;object-fit:contain;opacity:0.15;pointer-events:none;";
+        card.appendChild(wm);
+
+        const top = document.createElement("div");
+        top.style.cssText = "position:relative;z-index:2;";
+
+        const prov = document.createElement("p");
+        prov.className = "mono-tech";
+        prov.style.cssText =
+          "font-size:0.68rem;text-transform:uppercase;letter-spacing:0.14em;color:var(--accent-cyan);";
+        prov.textContent = c.provider;
+
+        const title = document.createElement("h3");
+        title.style.cssText = "margin-top:0.55rem;font-size:0.95rem;font-weight:700;";
+        title.textContent = c.title;
+
+        top.appendChild(prov);
         top.appendChild(title);
 
         const bottom = document.createElement("div");
         bottom.className = "mono-tech";
         bottom.style.cssText =
-          "padding-top:0.75rem;border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;gap:0.5rem;font-size:0.72rem;color:var(--text-muted);";
+          "position:relative;z-index:2;padding-top:0.75rem;border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;gap:0.5rem;font-size:0.72rem;color:var(--text-muted);";
         const dateSpan = document.createElement("span");
         dateSpan.textContent = c.date;
-        const previewBtn = document.createElement("button");
-        previewBtn.type = "button";
-        previewBtn.className = "btn btn-nav";
-        previewBtn.style.cssText = "min-height:28px;padding:0.25rem 0.6rem;font-size:0.7rem;";
-        previewBtn.textContent = "Preview";
-        previewBtn.addEventListener("click", function () {
-          openCareerMegaPreview({
-            title: c.title,
-            subtitle: c.provider,
-            nodeId: c.nodeId,
-            fileName: c.fileName,
-            previewKind: c.previewKind,
-          });
-        });
         bottom.appendChild(dateSpan);
-        bottom.appendChild(previewBtn);
 
         card.appendChild(top);
         card.appendChild(bottom);
         certGridEl.appendChild(card);
+      });
+    }
+
+    if (certSearchToggle && certSearchBox) {
+      certSearchToggle.addEventListener("click", function () {
+        const opening = certSearchBox.hidden;
+        certSearchBox.hidden = !opening;
+        certSearchToggle.setAttribute("aria-expanded", String(opening));
+        if (opening && certSearchEl) certSearchEl.focus();
+      });
+    }
+    if (certSearchClose && certSearchBox) {
+      certSearchClose.addEventListener("click", function () {
+        certSearchBox.hidden = true;
+        if (certSearchToggle) certSearchToggle.setAttribute("aria-expanded", "false");
+        searchTerm = "";
+        if (certSearchEl) certSearchEl.value = "";
+        renderCerts();
       });
     }
 
@@ -934,7 +952,7 @@
         "mailto:" +
         encodeURIComponent(targetEmail) +
         "?subject=" +
-        encodeURIComponent("[NEXUS Portfolio] " + subject) +
+        encodeURIComponent("[GOKULPRASANTH S Portfolio] " + subject) +
         "&body=" +
         encodeURIComponent(
           "From: " + name + " <" + email + ">\n\n" + message

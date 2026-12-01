@@ -37,9 +37,9 @@ export function ExperienceSection({ experiences }: ExperienceSectionProps) {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal>
           <SectionHeading
-            eyebrow="04 // Internships"
+            eyebrow="Internships"
             title="INTERNSHIPS"
-            description="Verified internship records with certificate previews and supporting documents sourced directly from MEGA Cloud."
+            description="Verified internship records with certificate previews and supporting credentials."
           />
         </Reveal>
 
@@ -97,7 +97,7 @@ export function ExperienceSection({ experiences }: ExperienceSectionProps) {
                       <div className="mt-4 border-t border-[#94B3D6]/12 pt-4">
                         <p className="mb-2 flex items-center gap-1.5 font-mono-tech text-[11px] uppercase tracking-wider text-[#9AA7B8]">
                           <FolderOpen className="h-3.5 w-3.5 text-[#9270FF]" aria-hidden="true" />
-                          <span>Supporting Documents ({supportingDocs.length})</span>
+                          <span>Supporting Documents</span>
                         </p>
                         <div className="flex flex-wrap gap-2">
                           {supportingDocs.map((doc) => (

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <rect width="800" height="450" fill="#080B12"/>
+  <circle cx="620" cy="120" r="210" fill="#39DDF5" fill-opacity="0.13"/>
+  <circle cx="190" cy="350" r="200" fill="#9270FF" fill-opacity="0.15"/>
+  <rect x="66" y="54" width="668" height="342" rx="18" fill="#101622" stroke="#39DDF5" stroke-opacity="0.28" stroke-width="1.5"/>
+  <!-- Top Nav Bar in Storefront -->
+  <rect x="94" y="78" width="612" height="44" rx="10" fill="#141C2A" stroke="#94B3D6" stroke-opacity="0.2"/>
+  <text x="116" y="105" fill="#39DDF5" font-family="sans-serif" font-weight="700" font-size="15">JARVIS COMMERCE</text>
+  <rect x="330" y="90" width="220" height="20" rx="6" fill="#0B101B" stroke="#94B3D6" stroke-opacity="0.2"/>
+  <circle cx="670" cy="100" r="11" fill="#9270FF" fill-opacity="0.3" stroke="#9270FF"/>
+  <!-- Category Grid -->
+  <rect x="94" y="140" width="192" height="224" rx="12" fill="#141C2A" stroke="#39DDF5" stroke-opacity="0.28"/>
+  <rect x="114" y="160" width="152" height="104" rx="8" fill="#1B2538"/>
+  <circle cx="190" cy="212" r="24" stroke="#39DDF5" stroke-width="2.5"/>
+  <rect x="114" y="280" width="112" height="12" rx="4" fill="#F4F7FB" fill-opacity="0.75"/>
+  <rect x="114" y="302" width="144" height="10" rx="3" fill="#9AA7B8" fill-opacity="0.4"/>
+  <rect x="114" y="324" width="84" height="22" rx="6" fill="#39DDF5" fill-opacity="0.2"/>
+
+  <rect x="304" y="140" width="192" height="224" rx="12" fill="#141C2A" stroke="#9270FF" stroke-opacity="0.3"/>
+  <rect x="324" y="160" width="152" height="104" rx="8" fill="#1B2538"/>
+  <rect x="378" y="190" width="44" height="44" rx="8" stroke="#C4B5FD" stroke-width="2.5"/>
+  <rect x="324" y="280" width="126" height="12" rx="4" fill="#F4F7FB" fill-opacity="0.75"/>
+  <rect x="324" y="302" width="144" height="10" rx="3" fill="#9AA7B8" fill-opacity="0.4"/>
+  <rect x="324" y="324" width="84" height="22" rx="6" fill="#9270FF" fill-opacity="0.22"/>
+
+  <rect x="514" y="140" width="192" height="224" rx="12" fill="#141C2A" stroke="#94B3D6" stroke-opacity="0.22"/>
+  <rect x="534" y="160" width="152" height="104" rx="8" fill="#1B2538"/>
+  <path d="M582 214L610 184L638 214L610 244Z" stroke="#39DDF5" stroke-width="2.5"/>
+  <rect x="534" y="280" width="118" height="12" rx="4" fill="#F4F7FB" fill-opacity="0.75"/>
+  <rect x="534" y="302" width="144" height="10" rx="3" fill="#9AA7B8" fill-opacity="0.4"/>
+  <rect x="534" y="324" width="152" height="22" rx="6" fill="#10B981" fill-opacity="0.22"/>
+</svg>

@@ -1,35 +1,85 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { getAuth } from "firebase-admin/auth";
-import { getApps, initializeApp, applicationDefault, cert } from "firebase-admin/app";
-import { verifyFirebaseIdToken } from "@/lib/firebase/server";
+import {
+  createSignedFirebaseAdminCookie,
+  FIREBASE_SESSION_COOKIE_NAME,
+  verifyFirebaseIdToken,
+  verifyFirebaseSessionCookie,
+} from "@/lib/firebase/server";
+
+const SESSION_DURATION_MS = 5 * 60 * 60 * 1000;
+
+export async function GET() {
+  const cookieStore = await cookies();
+  const rawCookie = cookieStore.get(FIREBASE_SESSION_COOKIE_NAME)?.value;
+  if (!rawCookie) {
+    return NextResponse.json({ authenticated: false }, { status: 401 });
+  }
+
+  const verified = await verifyFirebaseSessionCookie(rawCookie);
+  if (!verified.ok) {
+    return NextResponse.json({ authenticated: false }, { status: 401 });
+  }
+
+  return NextResponse.json({
+    authenticated: true,
+    email: verified.email,
+  });
+}
 
 export async function POST(request: Request) {
-  const { idToken } = await request.json().catch(() => ({ idToken: null })) as { idToken?: string };
-  if (!idToken) return NextResponse.json({ error: "Authentication token required." }, { status: 400 });
+  const { idToken } = (await request.json().catch(() => ({ idToken: null }))) as {
+    idToken?: string | null;
+  };
+  if (!idToken || typeof idToken !== "string") {
+    return NextResponse.json(
+      { error: "Authentication token required." },
+      { status: 400 }
+    );
+  }
 
   const verified = await verifyFirebaseIdToken(idToken);
   if (!verified.ok) {
     const status = verified.reason === "unconfigured" ? 503 : 403;
-    return NextResponse.json({ error: verified.reason === "unauthorized" ? "This Google account is not authorized." : "Authentication verification failed." }, { status });
+    return NextResponse.json(
+      {
+        error:
+          verified.reason === "unauthorized"
+            ? "Access denied. This Google account is not authorized for admin access."
+            : verified.reason === "unconfigured"
+              ? "Server admin allowlist configuration is missing."
+              : "Authentication verification failed.",
+      },
+      { status }
+    );
   }
 
-  const app = getApps()[0] || initializeApp({ projectId: process.env.FIREBASE_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID, credential: process.env.FIREBASE_SERVICE_ACCOUNT_JSON ? cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON)) : applicationDefault() });
-  const expiresIn = 5 * 60 * 60 * 1000;
-  let sessionCookie: string;
-  try {
-    sessionCookie = await getAuth(app).createSessionCookie(idToken, { expiresIn });
-  } catch {
-    return NextResponse.json({ error: "Unable to create a secure admin session." }, { status: 401 });
+  const sessionCookie = await createSignedFirebaseAdminCookie(
+    idToken,
+    { uid: verified.uid, email: verified.email },
+    SESSION_DURATION_MS
+  );
+  if (!sessionCookie) {
+    return NextResponse.json(
+      { error: "Unable to create a secure admin session." },
+      { status: 500 }
+    );
   }
 
   const cookieStore = await cookies();
-  cookieStore.set("firebase_admin_session", sessionCookie, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: expiresIn / 1000, path: "/" });
+  cookieStore.set(FIREBASE_SESSION_COOKIE_NAME, sessionCookie, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: SESSION_DURATION_MS / 1000,
+    path: "/",
+  });
+
   return NextResponse.json({ ok: true, email: verified.email });
 }
 
 export async function DELETE() {
   const cookieStore = await cookies();
-  cookieStore.delete("firebase_admin_session");
+  cookieStore.delete(FIREBASE_SESSION_COOKIE_NAME);
   return NextResponse.json({ ok: true });
 }

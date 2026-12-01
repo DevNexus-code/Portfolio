@@ -58,7 +58,7 @@ export function isValidGitHubUsername(username: string): boolean {
 function buildGitHubHeaders(): HeadersInit {
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
-    "User-Agent": "NEXUS-Portfolio-App",
+    "User-Agent": "Gokulprasanth-Portfolio-App",
     "X-GitHub-Api-Version": "2022-11-28",
   };
   // Strictly server-only token if configured by the site owner

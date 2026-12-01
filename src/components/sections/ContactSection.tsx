@@ -1,10 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
+  ChevronDown,
   ExternalLink,
-  FolderGit2,
   Mail,
   MapPin,
   Phone,
@@ -21,6 +22,7 @@ interface ContactSectionProps {
 }
 
 export function ContactSection({ profile }: ContactSectionProps) {
+  const [contactOpen, setContactOpen] = useState(true);
   const [senderName, setSenderName] = useState("");
   const [senderEmail, setSenderEmail] = useState("");
   const [subject, setSubject] = useState("");
@@ -121,274 +123,320 @@ export function ContactSection({ profile }: ContactSectionProps) {
   };
 
   return (
-    <section
-      id="contact"
-      className="bg-[#080B12] py-16 sm:py-24"
-    >
+    <section id="contact" className="bg-[#080B12] py-16 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal>
-          <SectionHeading
-            eyebrow="Contact"
-            title="CONTACT ME"
-            description="Reach out directly via email, phone, LinkedIn, or the contact form."
-          />
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <SectionHeading
+              eyebrow="Contact"
+              title="CONTACT ME"
+              description="Connect directly via GitHub, LinkedIn, Gmail, phone, or send a direct message."
+            />
+            <button
+              type="button"
+              onClick={() => setContactOpen((v) => !v)}
+              aria-expanded={contactOpen}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#39DDF5]/40 bg-[#39DDF5]/12 px-4 py-2.5 text-xs font-semibold tracking-wider text-[#39DDF5] transition-colors hover:bg-[#39DDF5]/20 cursor-pointer"
+            >
+              <span>CONTACT ME</span>
+              <ChevronDown
+                className={`h-4 w-4 transition-transform duration-200 ${
+                  contactOpen ? "rotate-180" : ""
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+          </div>
         </Reveal>
 
-        <div className="mt-10 grid gap-8 lg:grid-cols-12">
-          {/* Direct Contact Channels */}
-          <Reveal className="min-w-0 lg:col-span-5">
-            <div className="nexus-card flex h-full flex-col justify-between rounded-xl p-6 sm:p-8">
-              <div>
-                <h3 className="font-display text-lg font-bold text-[#F4F7FB]">
-                  Direct Contact Channels
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-[#9AA7B8]">
-                  Available for Python Full Stack, MERN Stack, and Full Stack
-                  Web Developer opportunities.
-                </p>
+        {contactOpen && (
+          <div className="mt-10 grid gap-8 lg:grid-cols-12">
+            {/* Compact Profile & Direct Contact Cards */}
+            <Reveal className="min-w-0 lg:col-span-5">
+              <div className="nexus-card flex h-full flex-col justify-between gap-5 rounded-2xl p-6 sm:p-7">
+                <div className="space-y-3.5">
+                  <h3 className="font-display text-lg font-bold text-[#F4F7FB]">
+                    Profiles &amp; Direct Contact
+                  </h3>
 
-                <ul className="mt-6 space-y-4">
-                  <li>
+                  {/* GitHub Profile Card */}
+                  {safeGitHub && (
                     <a
-                      href={`mailto:${profile.email}`}
-                      className="flex items-center gap-3.5 rounded-lg border border-[#94B3D6]/15 bg-[#101622] p-3.5 transition-colors hover:border-[#39DDF5]/45"
+                      href={safeGitHub}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[#94B3D6]/18 bg-[#101622] p-3.5 transition-colors hover:border-[#39DDF5]/50"
                     >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#39DDF5]/12 text-[#39DDF5]">
-                        <Mail className="h-4 w-4" aria-hidden="true" />
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <Image
+                          src="/images/logos/github-avatar.jpg"
+                          alt={`${profile.full_name} GitHub profile`}
+                          width={42}
+                          height={42}
+                          className="h-10.5 w-10.5 shrink-0 rounded-full border border-[#39DDF5]/45 object-cover"
+                        />
+                        <div className="min-w-0">
+                          <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[#39DDF5]">
+                            GitHub
+                          </p>
+                          <p className="truncate text-sm font-semibold text-[#F4F7FB]">
+                            @{profile.github_username}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Image
+                          src="/images/logos/github.svg"
+                          alt=""
+                          width={18}
+                          height={18}
+                          className="h-4.5 w-4.5 opacity-80"
+                        />
+                        <ExternalLink className="h-3.5 w-3.5 text-[#9AA7B8]" aria-hidden="true" />
+                      </div>
+                    </a>
+                  )}
+
+                  {/* LinkedIn Profile Card */}
+                  {safeLinkedIn && (
+                    <a
+                      href={safeLinkedIn}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[#94B3D6]/18 bg-[#101622] p-3.5 transition-colors hover:border-[#39DDF5]/50"
+                    >
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <span className="flex h-10.5 w-10.5 shrink-0 items-center justify-center rounded-full border border-[#0A66C2]/40 bg-[#0A66C2]/15">
+                          <Image
+                            src="/images/logos/linkedin.svg"
+                            alt=""
+                            width={20}
+                            height={20}
+                            className="h-5 w-5"
+                          />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[#60A5FA]">
+                            LinkedIn
+                          </p>
+                          <p className="truncate text-sm font-semibold text-[#F4F7FB]">
+                            {profile.full_name}
+                          </p>
+                        </div>
+                      </div>
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#9AA7B8]" aria-hidden="true" />
+                    </a>
+                  )}
+
+                  {/* Gmail Card */}
+                  <a
+                    href={`mailto:${profile.email}`}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[#94B3D6]/18 bg-[#101622] p-3.5 transition-colors hover:border-[#39DDF5]/50"
+                  >
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      <span className="flex h-10.5 w-10.5 shrink-0 items-center justify-center rounded-full border border-[#94B3D6]/20 bg-white/95">
+                        <Image
+                          src="/images/logos/gmail.svg"
+                          alt=""
+                          width={20}
+                          height={20}
+                          className="h-5 w-5"
+                        />
                       </span>
                       <div className="min-w-0">
                         <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[#9AA7B8]">
-                          Email
+                          Gmail
                         </p>
-                        <p className="truncate text-sm font-medium text-[#F4F7FB]">
+                        <p className="truncate text-sm font-semibold text-[#F4F7FB]">
                           {profile.email}
                         </p>
                       </div>
-                    </a>
-                  </li>
+                    </div>
+                    <Mail className="h-3.5 w-3.5 shrink-0 text-[#39DDF5]" aria-hidden="true" />
+                  </a>
 
-                  <li>
-                    <a
-                      href={`tel:${profile.phone.replace(/\s+/g, "")}`}
-                      className="flex items-center gap-3.5 rounded-lg border border-[#94B3D6]/15 bg-[#101622] p-3.5 transition-colors hover:border-[#39DDF5]/45"
-                    >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#9270FF]/12 text-[#9270FF]">
-                        <Phone className="h-4 w-4" aria-hidden="true" />
+                  {/* Phone Call Card */}
+                  <a
+                    href={`tel:${profile.phone.replace(/\s+/g, "")}`}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[#94B3D6]/18 bg-[#101622] p-3.5 transition-colors hover:border-[#39DDF5]/50"
+                  >
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      <span className="flex h-10.5 w-10.5 shrink-0 items-center justify-center rounded-full border border-[#9270FF]/35 bg-[#9270FF]/12 text-[#9270FF]">
+                        <Phone className="h-4.5 w-4.5" aria-hidden="true" />
                       </span>
                       <div>
                         <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[#9AA7B8]">
-                          Phone (Click to Call)
+                          Phone (Tap to Call)
                         </p>
-                        <p className="text-sm font-medium text-[#F4F7FB]">
+                        <p className="text-sm font-semibold text-[#F4F7FB]">
                           {profile.phone}
                         </p>
                       </div>
-                    </a>
-                  </li>
-
-                  <li className="grid gap-3 sm:grid-cols-2">
-                    <div className="flex items-start gap-3 rounded-lg border border-[#94B3D6]/15 bg-[#101622] p-3.5">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#39DDF5]/12 text-[#39DDF5]">
-                        <MapPin className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="mt-0.5 text-sm font-medium text-[#F4F7FB]">
-                          Tirupattur, Tamil Nadu, India
-                        </p>
-                      </div>
                     </div>
-                  </li>
-                </ul>
-              </div>
-
-              <div className="mt-7 flex flex-wrap gap-3 border-t border-[#94B3D6]/12 pt-6">
-                {safeLinkedIn && (
-                  <a
-                    href={safeLinkedIn}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-lg border border-[#39DDF5]/30 bg-[#39DDF5]/10 px-4 py-2 text-xs font-semibold text-[#39DDF5] transition-colors hover:bg-[#39DDF5]/20"
-                  >
-                    <svg
-                      className="h-3.5 w-3.5 fill-current"
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                    >
-                      <path d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19M18.5 18.5V13.2A3.26 3.26 0 0 0 15.24 9.94C14.39 9.94 13.4 10.46 12.92 11.24V10.13H10.13V18.5H12.92V13.57C12.92 12.8 13.54 12.17 14.31 12.17A1.4 1.4 0 0 1 15.71 13.57V18.5H18.5M6.88 8.56A1.68 1.68 0 0 0 8.56 6.88C8.56 5.95 7.81 5.19 6.88 5.19A1.69 1.69 0 0 0 5.19 6.88C5.19 7.81 5.95 8.56 6.88 8.56M8.27 18.5V10.13H5.5V18.5H8.27Z" />
-                    </svg>
-                    <span>LinkedIn</span>
-                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </a>
-                )}
 
-                {safeGitHub && (
-                  <a
-                    href={safeGitHub}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title={
-                      profile.github_verified
-                        ? "Verified GitHub profile"
-                        : "Configured from resume — verify account ownership in Admin"
-                    }
-                    className="inline-flex items-center gap-2 rounded-lg border border-[#94B3D6]/25 bg-[#101622] px-4 py-2 text-xs font-semibold text-[#F4F7FB] transition-colors hover:border-[#39DDF5]/50 hover:text-[#39DDF5]"
-                  >
-                    <FolderGit2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>
-                      GitHub
-                      {!profile.github_verified ? " (Verify Account)" : ""}
+                  {/* Permanent Location */}
+                  <div className="flex items-center gap-3.5 rounded-xl border border-[#94B3D6]/15 bg-[#101622]/75 p-3.5">
+                    <span className="flex h-10.5 w-10.5 shrink-0 items-center justify-center rounded-full border border-[#39DDF5]/25 bg-[#39DDF5]/10 text-[#39DDF5]">
+                      <MapPin className="h-4.5 w-4.5" aria-hidden="true" />
                     </span>
-                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                  </a>
-                )}
+                    <div className="min-w-0">
+                      <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[#9AA7B8]">
+                        Location
+                      </p>
+                      <p className="text-sm font-medium text-[#F4F7FB]">
+                        Tirupattur, Tamil Nadu, India
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </div>
-          </Reveal>
+            </Reveal>
 
-          {/* Validated Contact Form */}
-          <Reveal delayMs={80} className="min-w-0 lg:col-span-7">
-            <form
-              onSubmit={handleSubmit}
-              noValidate
-              className="nexus-card rounded-xl p-6 sm:p-8"
-            >
-              <h3 className="font-display text-lg font-bold text-[#F4F7FB]">
-                Send a Message
-              </h3>
-              <p className="mt-1 text-xs text-[#9AA7B8]">
-                Protected by schema validation, honeypot spam checks, and rate
-                limiting.
-              </p>
+            {/* Validated Contact Form */}
+            <Reveal delayMs={80} className="min-w-0 lg:col-span-7">
+              <form
+                onSubmit={handleSubmit}
+                noValidate
+                className="nexus-card rounded-2xl p-6 sm:p-8"
+              >
+                <h3 className="font-display text-lg font-bold text-[#F4F7FB]">
+                  Send a Message
+                </h3>
+                <p className="mt-1 text-xs text-[#9AA7B8]">
+                  Share hiring inquiries, project discussions, or collaboration
+                  requests.
+                </p>
 
-              {/* Honeypot anti-spam field hidden from human users */}
-              <div className="hidden" aria-hidden="true">
-                <label htmlFor="company-website">Company Website</label>
-                <input
-                  id="company-website"
-                  name="company_website"
-                  type="text"
-                  tabIndex={-1}
-                  autoComplete="off"
-                  value={honeypot}
-                  onChange={(e) => setHoneypot(e.target.value)}
-                />
-              </div>
+                <div className="hidden" aria-hidden="true">
+                  <label htmlFor="company-website">Company Website</label>
+                  <input
+                    id="company-website"
+                    name="company_website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                  />
+                </div>
 
-              <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                <div>
+                <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="contact-name"
+                      className="block text-xs font-medium text-[#F4F7FB]"
+                    >
+                      Full Name
+                    </label>
+                    <input
+                      id="contact-name"
+                      name="sender_name"
+                      type="text"
+                      required
+                      value={senderName}
+                      onChange={(e) => setSenderName(e.target.value)}
+                      placeholder="Your name"
+                      className="mt-1.5 w-full rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3.5 py-2.5 text-sm text-[#F4F7FB] placeholder:text-[#9AA7B8]/60 focus:border-[#39DDF5] focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="contact-email"
+                      className="block text-xs font-medium text-[#F4F7FB]"
+                    >
+                      Email Address
+                    </label>
+                    <input
+                      id="contact-email"
+                      name="sender_email"
+                      type="email"
+                      required
+                      value={senderEmail}
+                      onChange={(e) => setSenderEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="mt-1.5 w-full rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3.5 py-2.5 text-sm text-[#F4F7FB] placeholder:text-[#9AA7B8]/60 focus:border-[#39DDF5] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-4">
                   <label
-                    htmlFor="contact-name"
+                    htmlFor="contact-subject"
                     className="block text-xs font-medium text-[#F4F7FB]"
                   >
-                    Full Name
+                    Subject
                   </label>
                   <input
-                    id="contact-name"
-                    name="sender_name"
+                    id="contact-subject"
+                    name="subject"
                     type="text"
                     required
-                    value={senderName}
-                    onChange={(e) => setSenderName(e.target.value)}
-                    placeholder="Your name"
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    placeholder="Hiring inquiry, project collaboration, or question"
                     className="mt-1.5 w-full rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3.5 py-2.5 text-sm text-[#F4F7FB] placeholder:text-[#9AA7B8]/60 focus:border-[#39DDF5] focus:outline-none"
                   />
                 </div>
 
-                <div>
+                <div className="mt-4">
                   <label
-                    htmlFor="contact-email"
+                    htmlFor="contact-message"
                     className="block text-xs font-medium text-[#F4F7FB]"
                   >
-                    Email Address
+                    Message
                   </label>
-                  <input
-                    id="contact-email"
-                    name="sender_email"
-                    type="email"
+                  <textarea
+                    id="contact-message"
+                    name="message"
+                    rows={5}
                     required
-                    value={senderEmail}
-                    onChange={(e) => setSenderEmail(e.target.value)}
-                    placeholder="you@example.com"
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    placeholder="Write your message here..."
                     className="mt-1.5 w-full rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3.5 py-2.5 text-sm text-[#F4F7FB] placeholder:text-[#9AA7B8]/60 focus:border-[#39DDF5] focus:outline-none"
                   />
                 </div>
-              </div>
 
-              <div className="mt-4">
-                <label
-                  htmlFor="contact-subject"
-                  className="block text-xs font-medium text-[#F4F7FB]"
-                >
-                  Subject
-                </label>
-                <input
-                  id="contact-subject"
-                  name="subject"
-                  type="text"
-                  required
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  placeholder="Hiring inquiry, project collaboration, or question"
-                  className="mt-1.5 w-full rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3.5 py-2.5 text-sm text-[#F4F7FB] placeholder:text-[#9AA7B8]/60 focus:border-[#39DDF5] focus:outline-none"
-                />
-              </div>
+                {feedback && (
+                  <div
+                    role={feedback.type === "error" ? "alert" : "status"}
+                    className={`mt-4 flex items-start gap-2.5 rounded-lg border px-4 py-3 text-xs ${
+                      feedback.type === "success"
+                        ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-200"
+                        : "border-rose-400/35 bg-rose-500/10 text-rose-200"
+                    }`}
+                  >
+                    {feedback.type === "success" ? (
+                      <CheckCircle2
+                        className="mt-0.5 h-4 w-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <ShieldAlert
+                        className="mt-0.5 h-4 w-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>{feedback.text}</span>
+                  </div>
+                )}
 
-              <div className="mt-4">
-                <label
-                  htmlFor="contact-message"
-                  className="block text-xs font-medium text-[#F4F7FB]"
-                >
-                  Message
-                </label>
-                <textarea
-                  id="contact-message"
-                  name="message"
-                  rows={5}
-                  required
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  placeholder="Write your message here..."
-                  className="mt-1.5 w-full rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3.5 py-2.5 text-sm text-[#F4F7FB] placeholder:text-[#9AA7B8]/60 focus:border-[#39DDF5] focus:outline-none"
-                />
-              </div>
-
-              {feedback && (
-                <div
-                  role={feedback.type === "error" ? "alert" : "status"}
-                  className={`mt-4 flex items-start gap-2.5 rounded-lg border px-4 py-3 text-xs ${
-                    feedback.type === "success"
-                      ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-200"
-                      : "border-rose-400/35 bg-rose-500/10 text-rose-200"
-                  }`}
-                >
-                  {feedback.type === "success" ? (
-                    <CheckCircle2
-                      className="mt-0.5 h-4 w-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <ShieldAlert
-                      className="mt-0.5 h-4 w-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span>{feedback.text}</span>
+                <div className="mt-6 flex items-center justify-end">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#39DDF5] px-5 py-2.5 text-sm font-semibold text-[#080B12] transition-all hover:bg-[#5ce5f8] disabled:opacity-60 cursor-pointer"
+                  >
+                    <Send className="h-4 w-4" aria-hidden="true" />
+                    <span>{submitting ? "Sending..." : "Send Message"}</span>
+                  </button>
                 </div>
-              )}
-
-              <div className="mt-6 flex items-center justify-end">
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#39DDF5] px-5 py-2.5 text-sm font-semibold text-[#080B12] transition-all hover:bg-[#5ce5f8] disabled:opacity-60"
-                >
-                  <Send className="h-4 w-4" aria-hidden="true" />
-                  <span>{submitting ? "Sending..." : "Send Message"}</span>
-                </button>
-              </div>
-            </form>
-          </Reveal>
-        </div>
+              </form>
+            </Reveal>
+          </div>
+        )}
       </div>
     </section>
   );

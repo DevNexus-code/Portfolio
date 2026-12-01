@@ -1,7 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { signOut } from "firebase/auth";
 import {
   Award,
   Briefcase,
@@ -20,6 +22,7 @@ import {
 } from "lucide-react";
 import { signOutAdminAction } from "@/app/admin/actions";
 import type { AdminUserRecord } from "@/lib/auth/admin";
+import { createFirebaseBrowserAuth } from "@/lib/firebase/client";
 import type {
   CertificationRecord,
   ContactMessageRecord,
@@ -54,6 +57,9 @@ type AdminTab =
 
 interface AdminDashboardShellProps {
   adminUser: AdminUserRecord;
+  authMethod?: "firebase" | "supabase";
+  dbPersistenceEnabled?: boolean;
+  persistenceMode?: "supabase" | "workspace";
   profile: ProfileRecord;
   siteSettings: SiteSettingsRecord;
   projects: ProjectRecord[];
@@ -69,6 +75,9 @@ interface AdminDashboardShellProps {
 
 export function AdminDashboardShell({
   adminUser,
+  authMethod = "firebase",
+  dbPersistenceEnabled = true,
+  persistenceMode = "workspace",
   profile,
   siteSettings,
   projects,
@@ -82,7 +91,24 @@ export function AdminDashboardShell({
   messages,
 }: AdminDashboardShellProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const [signingOut, setSigningOut] = useState(false);
   const unreadMessages = messages.filter((m) => m.status === "new").length;
+  const avatarSrc = profile.hero_portrait_url || "/api/portrait";
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      const fbAuth = createFirebaseBrowserAuth();
+      if (fbAuth) {
+        await signOut(fbAuth).catch(() => {});
+      }
+      await fetch("/api/admin/firebase/session", { method: "DELETE" }).catch(
+        () => {}
+      );
+    } finally {
+      await signOutAdminAction();
+    }
+  };
 
   const navItems: Array<{
     id: AdminTab;
@@ -104,7 +130,7 @@ export function AdminDashboardShell({
     },
     {
       id: "library",
-      label: "Digital Library",
+      label: "Media Index",
       icon: HardDrive,
       badge: megaItems.length,
     },
@@ -119,12 +145,19 @@ export function AdminDashboardShell({
       <header className="sticky top-0 z-30 border-b border-[#94B3D6]/15 bg-[#080B12]/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#39DDF5]/40 bg-[#39DDF5]/10 font-display text-sm font-bold text-[#39DDF5]">
-              N
+            <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-[#39DDF5]/50 bg-[#101622]">
+              <Image
+                src={avatarSrc}
+                alt={profile.full_name}
+                fill
+                unoptimized={avatarSrc.startsWith("/api/")}
+                sizes="36px"
+                className="object-cover object-top"
+              />
             </span>
             <div>
               <p className="font-display text-sm font-bold tracking-wider text-[#F4F7FB]">
-                GOKULPRASANTH S ADMIN
+                {profile.full_name} · Control Room
               </p>
               <p className="font-mono-tech text-[11px] text-[#9AA7B8]">
                 {adminUser.email} ({adminUser.role})
@@ -141,15 +174,15 @@ export function AdminDashboardShell({
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
 
-            <form action={signOutAdminAction}>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-500/20"
-              >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Sign Out</span>
-              </button>
-            </form>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={signingOut}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-500/20 disabled:opacity-60"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{signingOut ? "Signing Out..." : "Sign Out"}</span>
+            </button>
           </div>
         </div>
       </header>
@@ -204,13 +237,19 @@ export function AdminDashboardShell({
                       Welcome, {profile.full_name}
                     </h1>
                     <p className="mt-1 text-xs text-[#9AA7B8]">
-                      Manage portfolio content, media assets, GitHub ownership
-                      verification, and SEO settings.
+                      Manage portfolio content, media assets, GitHub repositories,
+                      and SEO metadata from this protected workspace.
                     </p>
                   </div>
                   <div className="inline-flex items-center gap-2 rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-300">
                     <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                    <span>Supabase RLS Active</span>
+                    <span>
+                      {authMethod === "firebase"
+                        ? dbPersistenceEnabled && persistenceMode === "supabase"
+                          ? "Firebase Auth · Supabase Connected"
+                          : "Firebase Auth · Live Persistence Active"
+                        : "Supabase RLS Active"}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -233,7 +272,7 @@ export function AdminDashboardShell({
                     tab: "certifications" as AdminTab,
                   },
                   {
-                    label: "Experience & Training",
+                    label: "Internships",
                     value: String(experiences.length),
                     tab: "experience" as AdminTab,
                   },
@@ -243,10 +282,8 @@ export function AdminDashboardShell({
                     tab: "messages" as AdminTab,
                   },
                   {
-                    label: "GitHub Ownership",
-                    value: profile.github_verified
-                      ? `@${profile.github_username} (Verified)`
-                      : "Pending Verification",
+                    label: "GitHub Profile",
+                    value: `@${profile.github_username}`,
                     tab: "github" as AdminTab,
                   },
                 ].map((stat) => (
