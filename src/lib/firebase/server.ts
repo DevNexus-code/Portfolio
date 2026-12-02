@@ -173,6 +173,11 @@ export async function createSignedFirebaseAdminCookie(
   return `hsc:${payloadB64}.${sig}`;
 }
 
+async function getCachedTimestamp() {
+  "use cache";
+  return Date.now();
+}
+
 export async function verifyFirebaseSessionCookie(rawCookie: string) {
   const authorizedEmail = getAuthorizedAdminEmail();
   if (!authorizedEmail) {
@@ -200,7 +205,7 @@ export async function verifyFirebaseSessionCookie(rawCookie: string) {
       email?: string;
       exp?: number;
     }>(payloadB64);
-    const now = Math.floor(Date.now() / 1000);
+    const now = Math.floor((await getCachedTimestamp()) / 1000);
     if (!payload.uid || !payload.email || !payload.exp || payload.exp <= now) {
       return { ok: false as const, reason: "invalid" };
     }

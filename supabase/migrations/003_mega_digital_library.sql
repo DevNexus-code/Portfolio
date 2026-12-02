@@ -25,6 +25,7 @@ create table if not exists public.mega_library_sources (
   updated_at timestamptz not null default now()
 );
 
+drop trigger if exists set_mega_library_sources_updated_at on public.mega_library_sources;
 create trigger set_mega_library_sources_updated_at
   before update on public.mega_library_sources
   for each row execute function public.handle_updated_at();
@@ -58,6 +59,7 @@ create table if not exists public.mega_library_items (
 create index if not exists idx_mega_library_items_public
   on public.mega_library_items (is_published, is_approved_public, category, folder_path);
 
+drop trigger if exists set_mega_library_items_updated_at on public.mega_library_items;
 create trigger set_mega_library_items_updated_at
   before update on public.mega_library_items
   for each row execute function public.handle_updated_at();

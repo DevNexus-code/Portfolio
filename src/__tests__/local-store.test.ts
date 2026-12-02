@@ -113,4 +113,24 @@ describe("Local Workspace Portfolio Store & Admin Validation Fixes", () => {
     );
     expect(adminUi).not.toContain("waiting on Supabase API keys");
   });
+
+  it("keeps Supabase migration triggers idempotent across re-runs", () => {
+    for (const rel of [
+      "supabase/migrations/001_initial_schema.sql",
+      "supabase/migrations/003_mega_digital_library.sql",
+    ]) {
+      const sql = fs.readFileSync(path.join(process.cwd(), rel), "utf8");
+      const matches = [
+        ...sql.matchAll(/create\s+trigger\s+(\w+)\s+before\s+update\s+on\s+([\w.]+)/gi),
+      ];
+      expect(matches.length).toBeGreaterThan(0);
+      for (const [, triggerName, tableName] of matches) {
+        const expectedDrop = new RegExp(
+          `drop\\s+trigger\\s+if\\s+exists\\s+${triggerName}\\s+on\\s+${tableName.replace(".", "\\.")}`,
+          "i"
+        );
+        expect(sql).toMatch(expectedDrop);
+      }
+    }
+  });
 });

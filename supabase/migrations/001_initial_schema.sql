@@ -31,6 +31,7 @@ create table if not exists public.admin_users (
 create index if not exists idx_admin_users_active_email
   on public.admin_users (email) where is_active = true;
 
+drop trigger if exists set_admin_users_updated_at on public.admin_users;
 create trigger set_admin_users_updated_at
   before update on public.admin_users
   for each row execute function public.handle_updated_at();
@@ -66,6 +67,7 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
+drop trigger if exists set_profiles_updated_at on public.profiles;
 create trigger set_profiles_updated_at
   before update on public.profiles
   for each row execute function public.handle_updated_at();
@@ -104,6 +106,7 @@ create index if not exists idx_projects_published_order
 create index if not exists idx_projects_featured
   on public.projects (is_featured) where is_published = true;
 
+drop trigger if exists set_projects_updated_at on public.projects;
 create trigger set_projects_updated_at
   before update on public.projects
   for each row execute function public.handle_updated_at();
@@ -123,6 +126,7 @@ create table if not exists public.project_images (
 create index if not exists idx_project_images_project_order
   on public.project_images (project_id, display_order);
 
+drop trigger if exists set_project_images_updated_at on public.project_images;
 create trigger set_project_images_updated_at
   before update on public.project_images
   for each row execute function public.handle_updated_at();
@@ -144,6 +148,7 @@ create table if not exists public.skills (
 create index if not exists idx_skills_category_order
   on public.skills (is_published, category, display_order);
 
+drop trigger if exists set_skills_updated_at on public.skills;
 create trigger set_skills_updated_at
   before update on public.skills
   for each row execute function public.handle_updated_at();
@@ -171,6 +176,7 @@ create table if not exists public.experiences (
 create index if not exists idx_experiences_order
   on public.experiences (is_published, entry_type, display_order);
 
+drop trigger if exists set_experiences_updated_at on public.experiences;
 create trigger set_experiences_updated_at
   before update on public.experiences
   for each row execute function public.handle_updated_at();
@@ -200,6 +206,7 @@ create table if not exists public.certifications (
 create index if not exists idx_certifications_provider_order
   on public.certifications (is_published, provider, display_order);
 
+drop trigger if exists set_certifications_updated_at on public.certifications;
 create trigger set_certifications_updated_at
   before update on public.certifications
   for each row execute function public.handle_updated_at();
@@ -227,6 +234,7 @@ create table if not exists public.education (
 create index if not exists idx_education_order
   on public.education (is_published, display_order);
 
+drop trigger if exists set_education_updated_at on public.education;
 create trigger set_education_updated_at
   before update on public.education
   for each row execute function public.handle_updated_at();
@@ -246,6 +254,7 @@ create table if not exists public.social_links (
   updated_at timestamptz not null default now()
 );
 
+drop trigger if exists set_social_links_updated_at on public.social_links;
 create trigger set_social_links_updated_at
   before update on public.social_links
   for each row execute function public.handle_updated_at();
@@ -272,6 +281,7 @@ create table if not exists public.site_settings (
   updated_at timestamptz not null default now()
 );
 
+drop trigger if exists set_site_settings_updated_at on public.site_settings;
 create trigger set_site_settings_updated_at
   before update on public.site_settings
   for each row execute function public.handle_updated_at();
@@ -294,6 +304,7 @@ create table if not exists public.contact_messages (
 create index if not exists idx_contact_messages_status_created
   on public.contact_messages (status, created_at desc);
 
+drop trigger if exists set_contact_messages_updated_at on public.contact_messages;
 create trigger set_contact_messages_updated_at
   before update on public.contact_messages
   for each row execute function public.handle_updated_at();
@@ -329,6 +340,7 @@ create table if not exists public.github_repos (
 create index if not exists idx_github_repos_visible_stars
   on public.github_repos (is_visible, is_featured desc, stargazers_count desc);
 
+drop trigger if exists set_github_repos_updated_at on public.github_repos;
 create trigger set_github_repos_updated_at
   before update on public.github_repos
   for each row execute function public.handle_updated_at();
