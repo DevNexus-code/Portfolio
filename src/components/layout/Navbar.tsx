@@ -106,16 +106,16 @@ export function Navbar({
       ref={containerRef}
       className="sticky top-0 z-40 w-full border-b border-[#94B3D6]/15 bg-[#080B12]/90 backdrop-blur-xl"
     >
-      <div className="relative mx-auto flex h-16 max-w-[90rem] items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="relative mx-auto flex h-16 max-w-[90rem] items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
         {/* Mobile header brand: Profile photo triggers menu (3 quick taps -> Admin Access) + prominent Name */}
-        <div className="flex items-center gap-3 lg:hidden">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3 lg:hidden">
           <button
             type="button"
             onClick={handleMobilePhotoClick}
             aria-expanded={mobileOpen}
             aria-controls="mobile-navigation-drawer"
             aria-label={`${fullName} menu trigger`}
-            className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border-2 border-[#39DDF5]/65 bg-[#101622] transition-transform hover:scale-105 cursor-pointer"
+            className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border-2 border-[#39DDF5]/65 bg-[#101622] transition-transform hover:scale-105 cursor-pointer sm:h-10 sm:w-10"
           >
             <Image
               src={avatarSrc}
@@ -128,7 +128,7 @@ export function Navbar({
           </button>
           <Link
             href="/#home"
-            className="font-display text-sm font-extrabold tracking-[0.1em] text-[#F4F7FB] sm:text-base"
+            className="min-w-0 truncate whitespace-nowrap font-display text-[12px] font-extrabold tracking-[0.04em] text-[#F4F7FB] min-[390px]:text-[13px] min-[390px]:tracking-[0.06em] sm:text-base sm:tracking-[0.1em]"
           >
             {fullName}
           </Link>
@@ -247,10 +247,10 @@ export function Navbar({
       <div
         id="mobile-navigation-drawer"
         aria-hidden={!mobileOpen}
-        className={`overflow-hidden border-t border-[#94B3D6]/15 bg-[#0B101B] transition-all duration-300 lg:hidden ${
+        className={`border-t border-[#94B3D6]/15 bg-[#0B101B] transition-all duration-300 lg:hidden ${
           mobileOpen
-            ? "max-h-[38rem] opacity-100"
-            : "max-h-0 border-t-0 opacity-0"
+            ? "max-h-[calc(100dvh-4rem)] overflow-y-auto opacity-100"
+            : "max-h-0 overflow-hidden border-t-0 opacity-0"
         }`}
       >
         <div className="px-4 py-4">

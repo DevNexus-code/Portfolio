@@ -182,7 +182,11 @@
   const skillsGrid = document.getElementById("skills-grid");
   if (skillsGrid && data && Array.isArray(data.skills)) {
     skillsGrid.innerHTML = "";
-    data.skills.forEach(function (group) {
+    data.skills
+      .filter(function (group) {
+        return (group.category || "").trim().toLowerCase() !== "cybersecurity";
+      })
+      .forEach(function (group) {
       const card = document.createElement("article");
       card.className = "nexus-card nexus-card-interactive card-pad";
 
@@ -218,63 +222,13 @@
     });
   }
 
-  // 4. Projects Rendering & Filter Tabs
-  const projectFiltersEl = document.getElementById("project-filters");
+  // 4. Projects Rendering
   const projectsGridEl = document.getElementById("projects-grid");
-  const projectsEmptyEl = document.getElementById("projects-empty");
-  const resetProjectBtn = document.getElementById("reset-project-filter");
 
-  if (projectFiltersEl && projectsGridEl && data) {
-    const categories = [
-      "All",
-      "Full Stack",
-      "Python",
-      "MERN",
-      "AI / Data",
-      "E-Commerce",
-    ];
-    let activeProjectFilter = "All";
-
-    function renderProjectFilters() {
-      projectFiltersEl.innerHTML = "";
-      categories.forEach(function (cat) {
-        const count =
-          cat === "All"
-            ? data.projects.length
-            : data.projects.filter(function (p) {
-                return p.category === cat || p.categories.includes(cat);
-              }).length;
-
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "filter-btn";
-        btn.setAttribute("role", "tab");
-        btn.setAttribute("aria-selected", String(activeProjectFilter === cat));
-        btn.textContent = cat + " (" + count + ")";
-        btn.addEventListener("click", function () {
-          activeProjectFilter = cat;
-          renderProjectFilters();
-          renderProjects();
-        });
-        projectFiltersEl.appendChild(btn);
-      });
-    }
-
+  if (projectsGridEl && data) {
     function renderProjects() {
-      const list =
-        activeProjectFilter === "All"
-          ? data.projects
-          : data.projects.filter(function (p) {
-              return (
-                p.category === activeProjectFilter ||
-                p.categories.includes(activeProjectFilter)
-              );
-            });
-
+      const list = data.projects;
       projectsGridEl.innerHTML = "";
-      if (projectsEmptyEl) {
-        projectsEmptyEl.hidden = list.length > 0;
-      }
 
       list.forEach(function (proj) {
         const article = document.createElement("article");
@@ -377,36 +331,6 @@
         footer.style.cssText =
           "display:flex;flex-direction:column;gap:0.65rem;align-items:flex-start;";
 
-        const linkStrip = document.createElement("div");
-        linkStrip.style.cssText = "display:flex;flex-wrap:wrap;gap:0.5rem;";
-        if (proj.liveDemoUrl) {
-          const demoA = document.createElement("a");
-          demoA.href = proj.liveDemoUrl;
-          demoA.target = "_blank";
-          demoA.rel = "noopener noreferrer";
-          demoA.className = "btn btn-nav";
-          demoA.textContent = proj.liveDemoUrl.includes("github.io")
-            ? "GitHub Pages Demo"
-            : proj.liveDemoUrl.includes("vercel.app")
-              ? "Vercel Live Demo"
-              : "Live Demo";
-          linkStrip.appendChild(demoA);
-        }
-        if (proj.githubUrl) {
-          const gitA = document.createElement("a");
-          gitA.href = proj.githubUrl;
-          gitA.target = "_blank";
-          gitA.rel = "noopener noreferrer";
-          gitA.className = "btn btn-violet";
-          gitA.style.cssText =
-            "min-height:36px;padding:0.4rem 0.75rem;font-size:0.75rem;";
-          gitA.textContent = "GitHub Repository";
-          linkStrip.appendChild(gitA);
-        }
-        if (linkStrip.childElementCount > 0) {
-          footer.appendChild(linkStrip);
-        }
-
         const bottomRow = document.createElement("div");
         bottomRow.style.cssText =
           "width:100%;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;";
@@ -417,13 +341,11 @@
         caseLink.textContent = "View Case Study →";
         bottomRow.appendChild(caseLink);
 
-        if (!proj.liveDemoUrl && !proj.githubUrl) {
-          const readySpan = document.createElement("span");
-          readySpan.className = "mono-tech";
-          readySpan.style.cssText = "font-size:0.66rem;color:var(--text-muted);";
-          readySpan.textContent = "GitHub Pages / Vercel Ready";
-          bottomRow.appendChild(readySpan);
-        }
+        const catSpan = document.createElement("span");
+        catSpan.className = "mono-tech";
+        catSpan.style.cssText = "font-size:0.66rem;color:var(--text-muted);";
+        catSpan.textContent = proj.category;
+        bottomRow.appendChild(catSpan);
 
         footer.appendChild(bottomRow);
         body.appendChild(footer);
@@ -433,15 +355,6 @@
       });
     }
 
-    if (resetProjectBtn) {
-      resetProjectBtn.addEventListener("click", function () {
-        activeProjectFilter = "All";
-        renderProjectFilters();
-        renderProjects();
-      });
-    }
-
-    renderProjectFilters();
     renderProjects();
   }
 
@@ -472,15 +385,9 @@
       "/api/mega-asset?nodeId=" +
       encodeURIComponent(opts.nodeId) +
       "&mode=preview";
-    const downloadUrl =
-      apiBase +
-      "/api/mega-asset?nodeId=" +
-      encodeURIComponent(opts.nodeId) +
-      "&mode=download";
     if (libDialogDownload) {
-      libDialogDownload.hidden = false;
-      libDialogDownload.href = downloadUrl;
-      libDialogDownload.setAttribute("download", opts.fileName);
+      libDialogDownload.hidden = true;
+      libDialogDownload.removeAttribute("href");
     }
 
     if (opts.previewKind === "image") {
@@ -607,88 +514,44 @@
       });
       actions.appendChild(viewBtn);
 
-      const apiBase = ((data && data.libraryApiBase) || "").replace(/\/+$/, "");
-      if (apiBase) {
-        const dlBtn = document.createElement("a");
-        dlBtn.href =
-          apiBase +
-          "/api/mega-asset?nodeId=" +
-          encodeURIComponent(intern.certificateNodeId) +
-          "&mode=download";
-        dlBtn.setAttribute("download", intern.certificateFileName);
-        dlBtn.className = "btn btn-secondary";
-        dlBtn.style.cssText = "min-height:36px;padding:0.4rem 0.75rem;font-size:0.75rem;";
-        dlBtn.textContent = "Download";
-        actions.appendChild(dlBtn);
-      }
-
       card.appendChild(top);
       card.appendChild(actions);
       internshipsGridEl.appendChild(card);
     });
   }
 
-  // 5. Certifications Search Toggle, Brand Categorization & Full-Card Click
+  // 5. Certifications Search Toggle & Full-Card Click
   const certSearchToggle = document.getElementById("cert-search-toggle");
   const certSearchBox = document.getElementById("cert-search-box");
   const certSearchClose = document.getElementById("cert-search-close");
   const certSearchEl = document.getElementById("cert-search-input");
-  const certProvidersEl = document.getElementById("cert-provider-filters");
   const certGridEl = document.getElementById("certifications-grid");
   const certEmptyEl = document.getElementById("certifications-empty");
   const resetCertBtn = document.getElementById("reset-cert-filter");
-
-  function certBucket(provider) {
-    const p = (provider || "").toLowerCase();
-    if (p.includes("infosys")) return "Infosys";
-    if (p.includes("oracle")) return "Oracle";
-    if (p.includes("naan")) return "Naan Mudhalvan";
-    if (p.includes("mongo")) return "MongoDB";
-    return "Others";
-  }
 
   function certLogoPath(cert) {
     const p = (cert.provider || "").toLowerCase();
     const t = (cert.title || "").toLowerCase();
     if (p.includes("infosys")) return "assets/logos/infosys.svg";
     if (p.includes("oracle")) return "assets/logos/oracle.svg";
+    if (p.includes("google")) return "assets/logos/google.svg";
     if (p.includes("naan")) return t.includes("cambridge") ? "assets/logos/cambridge.png" : "assets/logos/naan-mudhalvan.png";
     if (p.includes("mongo")) return "assets/logos/mongodb.svg";
     if (p.includes("hubspot")) return "assets/logos/hubspot.svg";
-    if (p.includes("besant")) return "assets/logos/besant-technologies.png";
+    if (p.includes("besant")) return "assets/logos/besant-watermark.svg";
+    if (p.includes("edu tantr") || t.includes("edu tantr")) return "assets/logos/edutantr.svg";
+    if (t.includes("my bharat")) return "assets/logos/my-bharat.svg";
+    if (t.includes("watershed")) return "assets/logos/watershed.svg";
+    if (t.includes("integrity")) return "assets/logos/cvc-integrity.svg";
     return "assets/logos/tn-govt.png";
   }
 
-  if (certGridEl && certProvidersEl && data) {
-    const providerList = ["All", "Infosys", "Oracle", "Naan Mudhalvan", "MongoDB", "Others"].filter(function (b) {
-      return b === "All" || data.certifications.some(function (c) { return certBucket(c.provider) === b; });
-    });
-    let selectedProvider = "All";
+  if (certGridEl && data) {
     let searchTerm = "";
-
-    function renderCertFilters() {
-      certProvidersEl.innerHTML = "";
-      providerList.forEach(function (provider) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "filter-btn";
-        btn.setAttribute("aria-pressed", String(selectedProvider === provider));
-        btn.textContent = provider;
-        btn.addEventListener("click", function () {
-          selectedProvider = provider;
-          renderCertFilters();
-          renderCerts();
-        });
-        certProvidersEl.appendChild(btn);
-      });
-    }
 
     function renderCerts() {
       const q = searchTerm.trim().toLowerCase();
       const filtered = data.certifications.filter(function (c) {
-        const provMatch =
-          selectedProvider === "All" || certBucket(c.provider) === selectedProvider;
-        if (!provMatch) return false;
         if (!q) return true;
         return (
           c.title.toLowerCase().includes(q) ||
@@ -730,7 +593,7 @@
         wm.alt = "";
         wm.setAttribute("aria-hidden", "true");
         wm.style.cssText =
-          "position:absolute;right:0.75rem;bottom:0.75rem;max-width:7.5rem;max-height:4.5rem;object-fit:contain;opacity:0.15;pointer-events:none;";
+          "position:absolute;right:1rem;bottom:2.35rem;width:9.5rem;height:3.75rem;object-fit:contain;object-position:right center;opacity:0.24;pointer-events:none;";
         card.appendChild(wm);
 
         const top = document.createElement("div");
@@ -790,15 +653,12 @@
 
     if (resetCertBtn) {
       resetCertBtn.addEventListener("click", function () {
-        selectedProvider = "All";
         searchTerm = "";
         if (certSearchEl) certSearchEl.value = "";
-        renderCertFilters();
         renderCerts();
       });
     }
 
-    renderCertFilters();
     renderCerts();
   }
 

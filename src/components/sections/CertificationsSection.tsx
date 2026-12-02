@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useMemo, useState } from "react";
-import { Download, Eye, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import {
   MegaDocumentModal,
   type MegaModalDocument,
@@ -13,24 +13,6 @@ import type { CertificationRecord } from "@/types/portfolio";
 
 interface CertificationsSectionProps {
   certifications: CertificationRecord[];
-}
-
-type ProviderBucket =
-  | "Infosys"
-  | "Oracle"
-  | "Google"
-  | "Naan Mudhalvan"
-  | "MongoDB"
-  | "Others";
-
-function getCategoryBucket(provider: string): ProviderBucket {
-  const p = provider.toLowerCase();
-  if (p.includes("infosys")) return "Infosys";
-  if (p.includes("oracle")) return "Oracle";
-  if (p.includes("google")) return "Google";
-  if (p.includes("naan")) return "Naan Mudhalvan";
-  if (p.includes("mongo")) return "MongoDB";
-  return "Others";
 }
 
 function resolveWatermarkLogo(cert: CertificationRecord): {
@@ -72,9 +54,32 @@ function resolveWatermarkLogo(cert: CertificationRecord): {
   }
   if (p.includes("besant")) {
     return {
-      src: "/images/logos/besant-technologies.png",
-      invert: true,
+      src: "/images/logos/besant-watermark.svg",
       label: "Besant Technologies",
+    };
+  }
+  if (p.includes("edu tantr") || title.includes("edu tantr")) {
+    return {
+      src: "/images/logos/edutantr.svg",
+      label: "EDU TANTR",
+    };
+  }
+  if (title.includes("my bharat")) {
+    return {
+      src: "/images/logos/my-bharat.svg",
+      label: "MY Bharat",
+    };
+  }
+  if (title.includes("watershed")) {
+    return {
+      src: "/images/logos/watershed.svg",
+      label: "Watershed Yatra",
+    };
+  }
+  if (title.includes("integrity")) {
+    return {
+      src: "/images/logos/cvc-integrity.svg",
+      label: "Integrity Pledge",
     };
   }
   return { src: "/images/logos/tn-govt.png", label: cert.provider };
@@ -85,38 +90,19 @@ export function CertificationsSection({
 }: CertificationsSectionProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<"All" | ProviderBucket>("All");
   const [activeDoc, setActiveDoc] = useState<MegaModalDocument | null>(null);
   const [fallback, setFallback] = useState<CertificationRecord | null>(null);
-
-  // Only show filter tabs backed by actual verified files (never empty categories)
-  const categories = useMemo(() => {
-    const ordered: ProviderBucket[] = [
-      "Infosys",
-      "Oracle",
-      "Google",
-      "Naan Mudhalvan",
-      "MongoDB",
-      "Others",
-    ];
-    const present = new Set(
-      certifications.map((c) => getCategoryBucket(c.provider))
-    );
-    return ["All" as const, ...ordered.filter((cat) => present.has(cat))];
-  }, [certifications]);
 
   const visible = useMemo(
     () =>
       certifications.filter((cert) => {
-        const bucket = getCategoryBucket(cert.provider);
-        if (selected !== "All" && bucket !== selected) return false;
         const q = query.trim().toLowerCase();
         if (!q) return true;
         return `${cert.title} ${cert.provider} ${cert.category} ${cert.file_name}`
           .toLowerCase()
           .includes(q);
       }),
-    [certifications, selected, query]
+    [certifications, query]
   );
 
   const openCertificate = (cert: CertificationRecord) => {
@@ -172,7 +158,7 @@ export function CertificationsSection({
 
         {searchOpen && (
           <div className="mt-6 flex max-w-xl items-center gap-2">
-            <div className="relative flex-1">
+            <div className="relative min-w-0 flex-1">
               <Search
                 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#39DDF5]"
                 aria-hidden="true"
@@ -201,40 +187,16 @@ export function CertificationsSection({
           </div>
         )}
 
-        <div
-          className="mt-6 flex flex-wrap gap-2"
-          role="group"
-          aria-label="Certification categories"
-        >
-          {categories.map((category) => (
-            <button
-              key={category}
-              type="button"
-              onClick={() => setSelected(category)}
-              aria-pressed={selected === category}
-              className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                selected === category
-                  ? "border-[#39DDF5]/60 bg-[#39DDF5]/15 text-[#39DDF5]"
-                  : "border-[#94B3D6]/18 bg-[#101622] text-[#A8B7CA] hover:border-[#94B3D6]/40 hover:text-[#F4F7FB]"
-              }`}
-            >
-              {category}
-            </button>
-          ))}
-        </div>
-
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map((cert) => {
             const watermark = resolveWatermarkLogo(cert);
-            const downloadHref = cert.mega_node_id
-              ? `/api/mega-asset?nodeId=${encodeURIComponent(cert.mega_node_id)}&mode=download`
-              : null;
 
             return (
               <article
                 key={cert.id}
                 role="button"
                 tabIndex={0}
+                aria-label={`View ${cert.title} certificate`}
                 onClick={() => openCertificate(cert)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -242,64 +204,37 @@ export function CertificationsSection({
                     openCertificate(cert);
                   }
                 }}
-                className="nexus-card nexus-card-interactive group relative min-h-52 cursor-pointer overflow-hidden rounded-2xl p-5 backdrop-blur-md"
+                className="nexus-card nexus-card-interactive group relative min-h-48 w-full min-w-0 cursor-pointer overflow-hidden rounded-2xl p-4 backdrop-blur-md sm:min-h-52 sm:p-5"
               >
                 {/* Authentic provider brand logo watermark */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute -bottom-3 -right-3 flex h-36 w-52 items-center justify-end p-4 opacity-[0.14] blur-[0.4px] transition-opacity duration-300 group-hover:opacity-[0.22]"
+                  className="pointer-events-none absolute bottom-10 right-4 flex h-16 w-40 items-center justify-end opacity-[0.24] transition-all duration-300 group-hover:scale-105 group-hover:opacity-[0.38] sm:w-44"
                 >
-                  <Image
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
                     src={watermark.src}
                     alt=""
-                    width={180}
-                    height={110}
-                    loading="eager"
-                    unoptimized
-                    className={`max-h-28 w-auto max-w-[11rem] object-contain ${
+                    className={`h-full w-full object-contain object-right ${
                       watermark.invert ? "brightness-0 invert" : ""
                     }`}
                   />
                 </div>
 
-                <div className="relative z-10 flex h-full flex-col justify-between">
-                  <div>
+                <div className="relative z-10 flex h-full min-w-0 flex-col justify-between">
+                  <div className="min-w-0">
                     <p className="font-mono-tech text-[10px] uppercase tracking-[0.16em] text-[#39DDF5]">
                       {cert.provider}
                     </p>
-                    <h3 className="mt-3 max-w-[90%] font-display text-lg font-bold leading-snug text-[#F4F7FB]">
+                    <h3 className="mt-3 max-w-[92%] break-words font-display text-base font-bold leading-snug text-[#F4F7FB] transition-colors group-hover:text-[#39DDF5] sm:text-lg">
                       {cert.title}
                     </h3>
                   </div>
 
-                  <div className="mt-6 flex items-center justify-between border-t border-[#94B3D6]/14 pt-3">
-                    <span className="text-xs text-[#9AA7B8]">
+                  <div className="mt-6 flex items-center justify-between gap-2 border-t border-[#94B3D6]/14 pt-3">
+                    <span className="min-w-0 truncate text-xs text-[#9AA7B8]">
                       {cert.valid_until || cert.issue_date || cert.category}
                     </span>
-
-                    <div
-                      className="flex items-center gap-2"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <span
-                        className="flex h-8 w-8 items-center justify-center rounded-full border border-[#39DDF5]/30 bg-[#101622]/70 text-[#39DDF5]"
-                        title="Open certificate preview"
-                        aria-hidden="true"
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                      </span>
-                      {downloadHref && (
-                        <a
-                          href={downloadHref}
-                          download={cert.file_name}
-                          aria-label={`Download ${cert.title}`}
-                          title="Download original certificate"
-                          className="flex h-8 w-8 items-center justify-center rounded-full border border-[#94B3D6]/25 bg-[#101622]/80 text-[#F4F7FB] transition-colors hover:border-[#39DDF5]/50 hover:text-[#39DDF5]"
-                        >
-                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        </a>
-                      )}
-                    </div>
                   </div>
                 </div>
               </article>

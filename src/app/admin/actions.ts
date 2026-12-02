@@ -175,15 +175,29 @@ export async function upsertProjectAction(
   }
 
   const { id, ...rest } = parsed.data;
-  const res = await upsertRecordDual({
+  const projectPayload = { ...rest, updated_at: new Date().toISOString() };
+  let res = await upsertRecordDual({
     supabase: auth.supabase,
     table: "projects",
     localKey: "projects",
     id,
-    data: { ...rest, updated_at: new Date().toISOString() },
+    data: projectPayload,
     createMsg: "Project created successfully.",
     updateMsg: "Project updated successfully.",
   });
+  if (!res.ok && auth.supabase && res.message.includes("document_url")) {
+    const legacyPayload = { ...projectPayload };
+    delete (legacyPayload as { document_url?: string | null }).document_url;
+    res = await upsertRecordDual({
+      supabase: auth.supabase,
+      table: "projects",
+      localKey: "projects",
+      id,
+      data: legacyPayload,
+      createMsg: "Project created successfully.",
+      updateMsg: "Project updated successfully.",
+    });
+  }
   if (!res.ok) return res;
 
   updateTag(`project:${rest.slug}`);

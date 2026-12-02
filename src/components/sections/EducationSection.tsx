@@ -106,11 +106,11 @@ export function EducationSection({ education }: EducationSectionProps) {
         office?.completion_label || "June 2018",
       ].join(" · "),
       status: office?.status_label || "Completed",
-      logoSrc: "/images/logos/ms-excel.svg",
-      logoAlt: "Microsoft Excel and Office icon",
-      logoSurface: "dark",
-      logoWidth: 44,
-      logoHeight: 44,
+      logoSrc: "/images/logos/csc-college.webp",
+      logoAlt: "CSC Computer Software College logo",
+      logoSurface: "light",
+      logoWidth: 96,
+      logoHeight: 48,
     },
     ...(school
       ? [
@@ -147,10 +147,10 @@ export function EducationSection({ education }: EducationSectionProps) {
 
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {cards.map((card, index) => (
-            <Reveal key={card.id} delayMs={index * 45}>
-              <article className="nexus-card nexus-card-interactive flex h-full min-h-[21rem] flex-col justify-between rounded-2xl p-6">
-                <div>
-                  <div className="flex items-start justify-between gap-4">
+            <Reveal key={card.id} delayMs={index * 45} className="h-full">
+              <article className="nexus-card nexus-card-interactive flex h-full min-h-[19rem] min-w-0 flex-col justify-between rounded-2xl p-5 sm:min-h-[21rem] sm:p-6">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
                     <div
                       className={`flex h-16 min-w-16 max-w-[10.5rem] items-center justify-center overflow-hidden rounded-2xl border px-3 py-2 ${
                         card.logoSurface === "light"

@@ -31,6 +31,7 @@ const EMPTY_PROJECT: Omit<ProjectRecord, "id"> = {
   dev_status: "Completed",
   github_url: null,
   live_demo_url: null,
+  document_url: null,
   thumbnail_url: null,
   is_featured: false,
   is_published: true,
@@ -393,6 +394,24 @@ export function AdminProjectsTab({ projects }: AdminProjectsTabProps) {
                   })
                 }
                 placeholder="https://..."
+                className="mt-1 w-full rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3 py-2 text-sm text-[#F4F7FB]"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium text-[#F4F7FB]">
+                Project Document URL (Docs / README / #documentation)
+              </label>
+              <input
+                type="text"
+                value={editing.document_url ?? ""}
+                onChange={(e) =>
+                  setEditing({
+                    ...editing,
+                    document_url: e.target.value || null,
+                  })
+                }
+                placeholder="https://github.com/.../docs or /projects/...#documentation"
                 className="mt-1 w-full rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3 py-2 text-sm text-[#F4F7FB]"
               />
             </div>

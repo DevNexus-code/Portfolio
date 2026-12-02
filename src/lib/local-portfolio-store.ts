@@ -4,6 +4,10 @@ import fsSync from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { SEED_PORTFOLIO_DATA } from "@/data/seed-portfolio";
+import {
+  enrichCertificationsWithSeed,
+  enrichProjectsWithSeed,
+} from "@/lib/portfolio-enrichment";
 import type {
   CertificationRecord,
   ContactMessageRecord,
@@ -93,13 +97,15 @@ function normalizeLoadedState(
     siteSettings: raw.siteSettings
       ? { ...fallback.siteSettings, ...raw.siteSettings }
       : fallback.siteSettings,
-    projects: Array.isArray(raw.projects) ? raw.projects : fallback.projects,
+    projects: Array.isArray(raw.projects)
+      ? enrichProjectsWithSeed(raw.projects)
+      : fallback.projects,
     skills: Array.isArray(raw.skills) ? raw.skills : fallback.skills,
     experiences: Array.isArray(raw.experiences)
       ? raw.experiences
       : fallback.experiences,
     certifications: Array.isArray(raw.certifications)
-      ? raw.certifications
+      ? enrichCertificationsWithSeed(raw.certifications)
       : fallback.certifications,
     education: Array.isArray(raw.education) ? raw.education : fallback.education,
     socialLinks: Array.isArray(raw.socialLinks)

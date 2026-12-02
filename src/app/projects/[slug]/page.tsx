@@ -8,7 +8,9 @@ import {
   ArrowRight,
   CheckCircle2,
   ExternalLink,
+  FileText,
   FolderGit2,
+  Globe,
   Layers,
   ShieldCheck,
 } from "lucide-react";
@@ -101,6 +103,9 @@ async function CachedProjectCaseStudy({ slug }: { slug: string }) {
   const safeDemoUrl = isAllowedHref(project.live_demo_url)
     ? project.live_demo_url
     : null;
+  const safeDocumentUrl = isAllowedHref(project.document_url)
+    ? project.document_url
+    : "#documentation";
 
   const baseUrl = getSiteUrl(bundle.siteSettings.canonical_url);
   const jsonLd = {
@@ -190,32 +195,59 @@ async function CachedProjectCaseStudy({ slug }: { slug: string }) {
               </div>
             )}
 
-            {(safeGithubUrl || safeDemoUrl) && (
-              <div className="mt-6 flex flex-wrap gap-3">
-                {safeGithubUrl && (
+            <div className="mt-6 flex flex-wrap gap-3">
+              {safeDemoUrl ? (
+                <a
+                  href={safeDemoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#39DDF5] px-4 py-2.5 text-xs font-semibold text-[#080B12] transition-colors hover:bg-[#5ce5f8]"
+                >
+                  <Globe className="h-4 w-4" aria-hidden="true" />
+                  <span>Live Demo</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              ) : (
+                <span className="inline-flex items-center gap-2 rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-4 py-2.5 text-xs font-medium text-[#9AA7B8]">
+                  <Globe className="h-4 w-4 text-[#9AA7B8]" aria-hidden="true" />
+                  <span>Demo (Desktop App)</span>
+                </span>
+              )}
+              {safeGithubUrl && (
+                <a
+                  href={safeGithubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-lg border border-[#9270FF]/35 bg-[#9270FF]/12 px-4 py-2.5 text-xs font-semibold text-[#F4F7FB] transition-colors hover:border-[#9270FF]/65 hover:text-[#39DDF5]"
+                >
+                  <FolderGit2 className="h-4 w-4 text-[#C4B5FD]" aria-hidden="true" />
+                  <span>View Code</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              )}
+              {safeDocumentUrl && (
+                safeDocumentUrl.startsWith("/") || safeDocumentUrl.startsWith("#") ? (
                   <a
-                    href={safeGithubUrl}
+                    href={safeDocumentUrl}
+                    className="inline-flex items-center gap-2 rounded-lg border border-[#94B3D6]/25 bg-[#101622] px-4 py-2.5 text-xs font-semibold text-[#F4F7FB] transition-colors hover:border-[#39DDF5]/50 hover:text-[#39DDF5]"
+                  >
+                    <FileText className="h-4 w-4 text-[#39DDF5]" aria-hidden="true" />
+                    <span>Document</span>
+                  </a>
+                ) : (
+                  <a
+                    href={safeDocumentUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 rounded-lg border border-[#94B3D6]/25 bg-[#101622] px-4 py-2.5 text-xs font-semibold text-[#F4F7FB] transition-colors hover:border-[#39DDF5]/50 hover:text-[#39DDF5]"
                   >
-                    <FolderGit2 className="h-4 w-4" aria-hidden="true" />
-                    <span>GitHub Repository</span>
+                    <FileText className="h-4 w-4 text-[#39DDF5]" aria-hidden="true" />
+                    <span>Document</span>
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   </a>
-                )}
-                {safeDemoUrl && (
-                  <a
-                    href={safeDemoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-lg bg-[#39DDF5] px-4 py-2.5 text-xs font-semibold text-[#080B12] transition-colors hover:bg-[#5ce5f8]"
-                  >
-                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                    <span>Open Live Demo</span>
-                  </a>
-                )}
-              </div>
-            )}
+                )
+              )}
+            </div>
           </header>
 
           {/* Large Hero Visual Preview */}
@@ -286,8 +318,8 @@ async function CachedProjectCaseStudy({ slug }: { slug: string }) {
                 </ul>
               </section>
 
-              {/* Screenshots Gallery */}
-              <section className="nexus-card rounded-xl p-6">
+              {/* Screenshots Gallery & Visual Documentation */}
+              <section id="documentation" className="nexus-card rounded-xl p-6 scroll-mt-20">
                 <h2 className="font-display text-lg font-bold text-[#F4F7FB]">
                   Screenshots & Visual Documentation
                 </h2>

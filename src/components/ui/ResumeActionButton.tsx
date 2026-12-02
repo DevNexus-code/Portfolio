@@ -67,7 +67,7 @@ export function ResumeActionButton({
 
   const baseStyles =
     variant === "nav"
-      ? "inline-flex shrink-0 whitespace-nowrap items-center gap-2 rounded-lg border border-[#39DDF5]/35 bg-[#39DDF5]/10 px-3.5 py-2 text-xs font-semibold tracking-wide text-[#39DDF5] transition-colors hover:border-[#39DDF5]/60 hover:bg-[#39DDF5]/20 cursor-pointer"
+      ? "inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#39DDF5]/35 bg-[#39DDF5]/10 px-2.5 py-1.5 text-[11px] font-semibold tracking-normal text-[#39DDF5] transition-colors hover:border-[#39DDF5]/60 hover:bg-[#39DDF5]/20 cursor-pointer sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs sm:tracking-wide"
       : variant === "primary"
         ? "inline-flex items-center justify-center gap-2 rounded-lg bg-[#39DDF5] px-5 py-3 text-sm font-semibold text-[#080B12] transition-all hover:bg-[#5ce5f8] cursor-pointer"
         : "inline-flex items-center justify-center gap-2 rounded-lg border border-[#94B3D6]/25 bg-[#101622]/90 px-5 py-3 text-sm font-semibold text-[#F4F7FB] transition-colors hover:border-[#39DDF5]/50 hover:text-[#39DDF5] cursor-pointer";
@@ -197,8 +197,8 @@ export function ResumeActionButton({
         if (e.target === e.currentTarget) setModalOpen(false);
       }}
     >
-      <div className="nexus-card flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#94B3D6]/25">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#94B3D6]/15 bg-[#0B101B] px-4 py-3.5 sm:px-6">
+      <div className="nexus-card flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#94B3D6]/25">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#94B3D6]/15 bg-[#0B101B] px-3.5 py-3 sm:gap-3 sm:px-6 sm:py-3.5">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <button

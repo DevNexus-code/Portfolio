@@ -1,7 +1,15 @@
 "use client";
 
-import { useEffect } from "react";
-import { ArrowLeft, Download, ExternalLink, FileText, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ExternalLink,
+  FileText,
+  Loader2,
+  RotateCw,
+  X,
+} from "lucide-react";
 
 export interface MegaModalDocument {
   title: string;
@@ -18,24 +26,90 @@ interface MegaDocumentModalProps {
   onClose: () => void;
 }
 
+interface PreviewFetchState {
+  key: string;
+  blobUrl: string | null;
+  error: string | null;
+}
+
 export function MegaDocumentModal({ doc, onClose }: MegaDocumentModalProps) {
+  if (!doc) return null;
+  return (
+    <MegaDocumentModalBody key={doc.nodeId} doc={doc} onClose={onClose} />
+  );
+}
+
+function MegaDocumentModalBody({
+  doc,
+  onClose,
+}: {
+  doc: MegaModalDocument;
+  onClose: () => void;
+}) {
+  const [attempt, setAttempt] = useState(0);
+  const [previewState, setPreviewState] = useState<PreviewFetchState | null>(
+    null
+  );
+  const currentKey = `${doc.nodeId}:${doc.previewKind}:${attempt}`;
+
   useEffect(() => {
-    if (!doc) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [doc, onClose]);
+  }, [onClose]);
 
-  if (!doc) return null;
+  useEffect(() => {
+    if (doc.previewKind === "none") return;
+
+    const controller = new AbortController();
+    let objectUrl: string | null = null;
+    const previewUrl = `/api/mega-asset?nodeId=${encodeURIComponent(doc.nodeId)}&mode=preview`;
+
+    fetch(previewUrl, { signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok) {
+          const msg = await res.text().catch(() => "");
+          throw new Error(msg.trim() || `Unable to load preview (${res.status}).`);
+        }
+        return await res.blob();
+      })
+      .then((blob) => {
+        if (controller.signal.aborted) return;
+        objectUrl = URL.createObjectURL(blob);
+        setPreviewState({ key: currentKey, blobUrl: objectUrl, error: null });
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        setPreviewState({
+          key: currentKey,
+          blobUrl: null,
+          error:
+            err instanceof Error
+              ? err.message
+              : "Unable to retrieve document right now.",
+        });
+      });
+
+    return () => {
+      controller.abort();
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+  }, [doc.nodeId, doc.previewKind, currentKey]);
+
+  const activeResult = previewState?.key === currentKey ? previewState : null;
+  const loading = doc.previewKind !== "none" && activeResult === null;
+  const blobUrl = activeResult?.blobUrl ?? null;
+  const error = activeResult?.error ?? null;
 
   const previewUrl = `/api/mega-asset?nodeId=${encodeURIComponent(doc.nodeId)}&mode=preview`;
-  const downloadUrl = `/api/mega-asset?nodeId=${encodeURIComponent(doc.nodeId)}&mode=download`;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-2.5 backdrop-blur-sm sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-labelledby="mega-doc-modal-title"
@@ -43,8 +117,8 @@ export function MegaDocumentModal({ doc, onClose }: MegaDocumentModalProps) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="nexus-card flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#94B3D6]/25">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#94B3D6]/15 bg-[#0B101B] px-4 py-3.5 sm:px-6">
+      <div className="nexus-card flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#94B3D6]/25">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#94B3D6]/15 bg-[#0B101B] px-3.5 py-3 sm:gap-3 sm:px-6 sm:py-3.5">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -90,15 +164,6 @@ export function MegaDocumentModal({ doc, onClose }: MegaDocumentModalProps) {
               <span className="hidden sm:inline">Open Tab</span>
             </a>
 
-            <a
-              href={downloadUrl}
-              download={doc.fileName}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#39DDF5] px-3.5 py-2 text-xs font-semibold text-[#080B12] transition-colors hover:bg-[#5ce5f8]"
-            >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Download</span>
-            </a>
-
             <button
               type="button"
               onClick={onClose}
@@ -111,65 +176,97 @@ export function MegaDocumentModal({ doc, onClose }: MegaDocumentModalProps) {
         </div>
 
         <div className="relative flex-1 overflow-auto bg-[#080B12] p-3 sm:p-5">
-          {doc.previewKind === "image" ? (
-            <div className="flex min-h-[320px] items-center justify-center rounded-lg border border-[#94B3D6]/15 bg-[#0B101B] p-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={previewUrl}
-                alt={doc.title}
-                className="max-h-[70vh] w-auto max-w-full rounded object-contain"
-              />
-            </div>
-          ) : doc.previewKind === "pdf" ? (
-            <div className="space-y-3">
-              <div className="h-[64vh] min-h-[340px] w-full overflow-hidden rounded-lg border border-[#94B3D6]/15 bg-[#101622]">
-                <object
-                  data={previewUrl}
-                  type="application/pdf"
-                  aria-label={doc.title}
-                  className="h-full w-full"
-                >
-                  <iframe
-                    src={previewUrl}
-                    title={doc.title}
-                    className="h-full w-full border-0"
-                  />
-                </object>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#94B3D6]/15 bg-[#101622] px-3.5 py-2.5 text-xs text-[#9AA7B8]">
-                <span>
-                  Inline PDF preview loaded ({doc.fileName}).
-                  If your browser disables embedded PDF plugins, open in a new tab or download directly.
-                </span>
-                <div className="flex items-center gap-2">
-                  <a
-                    href={previewUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-semibold text-[#39DDF5] hover:underline"
-                  >
-                    Open PDF Tab
-                  </a>
-                  <span>·</span>
-                  <a
-                    href={downloadUrl}
-                    download={doc.fileName}
-                    className="font-semibold text-[#F4F7FB] hover:text-[#39DDF5] hover:underline"
-                  >
-                    Download Original
-                  </a>
-                </div>
-              </div>
-            </div>
-          ) : (
+          {doc.previewKind === "none" ? (
             <div className="flex min-h-[260px] flex-col items-center justify-center rounded-lg border border-[#94B3D6]/15 bg-[#0B101B] p-8 text-center">
               <FileText className="h-10 w-10 text-[#39DDF5]" aria-hidden="true" />
               <p className="mt-3 font-display text-sm font-semibold text-[#F4F7FB]">
                 Inline preview unavailable for this file type
               </p>
               <p className="mt-1 text-xs text-[#9AA7B8]">
-                Use Download above to save the original document ({doc.fileName}).
+                Direct inline viewing is not supported for {doc.fileName}.
               </p>
+            </div>
+          ) : loading ? (
+            <div className="flex min-h-[340px] flex-col items-center justify-center gap-3 rounded-lg border border-[#94B3D6]/15 bg-[#0B101B] p-8 text-center">
+              <Loader2 className="h-7 w-7 animate-spin text-[#39DDF5]" aria-hidden="true" />
+              <p className="font-mono-tech text-xs text-[#9AA7B8]">
+                Loading document preview ({doc.fileName})...
+              </p>
+            </div>
+          ) : error || !blobUrl ? (
+            <div className="flex min-h-[320px] flex-col items-center justify-center gap-4 rounded-lg border border-[#94B3D6]/15 bg-[#0B101B] p-8 text-center">
+              <AlertCircle className="h-8 w-8 text-amber-400" aria-hidden="true" />
+              <div>
+                <p className="font-display text-sm font-semibold text-[#F4F7FB]">
+                  Preview could not load right now
+                </p>
+                <p className="mt-1 text-xs text-[#9AA7B8]">
+                  {error || "Please retry loading the document preview."}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setAttempt((n) => n + 1)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#39DDF5]/40 bg-[#39DDF5]/10 px-3.5 py-2 text-xs font-semibold text-[#39DDF5] hover:bg-[#39DDF5]/20"
+                >
+                  <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Retry Preview</span>
+                </button>
+                <a
+                  href={previewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#39DDF5] px-3.5 py-2 text-xs font-semibold text-[#080B12] hover:bg-[#5ce5f8]"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Open in New Tab</span>
+                </a>
+              </div>
+            </div>
+          ) : doc.previewKind === "image" ? (
+            <div className="flex min-h-[320px] items-center justify-center rounded-lg border border-[#94B3D6]/15 bg-[#0B101B] p-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={blobUrl}
+                alt={doc.title}
+                className="max-h-[70vh] w-auto max-w-full rounded object-contain"
+              />
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#39DDF5]/25 bg-[#101622] px-3 py-2.5 text-xs text-[#9AA7B8] sm:hidden">
+                <span>Tap below if your mobile browser opens PDFs in a tab:</span>
+                <a
+                  href={previewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-md border border-[#39DDF5]/40 bg-[#39DDF5]/12 px-2.5 py-1 font-semibold text-[#39DDF5]"
+                >
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  <span>Open PDF</span>
+                </a>
+              </div>
+              <div className="h-[58dvh] min-h-[300px] w-full overflow-hidden rounded-lg border border-[#94B3D6]/15 bg-[#101622] sm:h-[64vh] sm:min-h-[340px]">
+                <iframe
+                  src={blobUrl}
+                  title={doc.title}
+                  className="h-full w-full border-0"
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#94B3D6]/15 bg-[#101622] px-3.5 py-2.5 text-xs text-[#9AA7B8]">
+                <span>
+                  Inline PDF preview loaded ({doc.fileName}).
+                </span>
+                <a
+                  href={previewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#39DDF5] hover:underline"
+                >
+                  Open PDF Tab
+                </a>
+              </div>
             </div>
           )}
         </div>

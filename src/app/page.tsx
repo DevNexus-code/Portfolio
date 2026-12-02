@@ -44,7 +44,13 @@ export default async function HomePage() {
       "@type": "CollegeOrUniversity",
       name: "Government Arts And Science College, Tirupattur (Thiruvalluvar University)",
     },
-    knowsAbout: data.skills.map((s) => s.name),
+    knowsAbout: data.skills
+      .filter(
+        (s) =>
+          !/mega\s*cloud/i.test(s.name) &&
+          s.category.trim().toLowerCase() !== "cybersecurity"
+      )
+      .map((s) => s.name),
     sameAs: sameAsLinks,
   };
 

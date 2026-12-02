@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="84" viewBox="0 0 340 84">
+  <rect x="6" y="16" width="52" height="52" rx="14" fill="none" stroke="#39DDF5" stroke-width="4"/>
+  <path d="M22 33L33 42L22 51M37 51H47" fill="none" stroke="#9270FF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="72" y="51" fill="#F4F7FB" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="33" font-weight="800" letter-spacing="1.5">EDU TANTR!</text>
+</svg>

@@ -76,6 +76,7 @@ export interface ProjectRecord {
   dev_status: string;
   github_url: string | null;
   live_demo_url: string | null;
+  document_url?: string | null;
   thumbnail_url: string | null;
   is_featured: boolean;
   is_published: boolean;

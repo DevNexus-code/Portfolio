@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="88" viewBox="0 0 340 88">
+  <path d="M44 12L68 22V44C68 59 57.6 71.2 44 76C30.4 71.2 20 59 20 44V22L44 12Z" fill="none" stroke="#FBBF24" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M34 45L41 52L55 37" fill="none" stroke="#34D399" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="82" y="45" fill="#F4F7FB" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" letter-spacing="1">INTEGRITY</text>
+  <text x="83" y="65" fill="#FBBF24" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" letter-spacing="2">CVC PLEDGE SEAL</text>
+</svg>

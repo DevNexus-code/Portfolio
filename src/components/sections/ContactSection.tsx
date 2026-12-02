@@ -153,7 +153,7 @@ export function ContactSection({ profile }: ContactSectionProps) {
           <div className="mt-10 grid gap-8 lg:grid-cols-12">
             {/* Compact Profile & Direct Contact Cards */}
             <Reveal className="min-w-0 lg:col-span-5">
-              <div className="nexus-card flex h-full flex-col justify-between gap-5 rounded-2xl p-6 sm:p-7">
+              <div className="nexus-card flex h-full min-w-0 flex-col justify-between gap-5 rounded-2xl p-5 sm:p-7">
                 <div className="space-y-3.5">
                   <h3 className="font-display text-lg font-bold text-[#F4F7FB]">
                     Profiles &amp; Direct Contact
@@ -247,7 +247,7 @@ export function ContactSection({ profile }: ContactSectionProps) {
                         <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[#9AA7B8]">
                           Gmail
                         </p>
-                        <p className="truncate text-sm font-semibold text-[#F4F7FB]">
+                        <p className="break-all text-sm font-semibold text-[#F4F7FB] sm:truncate">
                           {profile.email}
                         </p>
                       </div>
@@ -264,7 +264,7 @@ export function ContactSection({ profile }: ContactSectionProps) {
                       <span className="flex h-10.5 w-10.5 shrink-0 items-center justify-center rounded-full border border-[#9270FF]/35 bg-[#9270FF]/12 text-[#9270FF]">
                         <Phone className="h-4.5 w-4.5" aria-hidden="true" />
                       </span>
-                      <div>
+                      <div className="min-w-0">
                         <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[#9AA7B8]">
                           Phone (Tap to Call)
                         </p>
@@ -298,7 +298,7 @@ export function ContactSection({ profile }: ContactSectionProps) {
               <form
                 onSubmit={handleSubmit}
                 noValidate
-                className="nexus-card rounded-2xl p-6 sm:p-8"
+                className="nexus-card min-w-0 rounded-2xl p-5 sm:p-8"
               >
                 <h3 className="font-display text-lg font-bold text-[#F4F7FB]">
                   Send a Message

@@ -13,7 +13,7 @@ export function Footer({ profile, siteSettings }: FooterProps) {
   return (
     <footer className="border-t border-[#94B3D6]/15 bg-[#080B12]">
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-12 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
-        <div>
+        <div className="min-w-0">
           <p className="font-display text-lg font-bold tracking-[0.08em] text-[#F4F7FB]">
             {profile.full_name}
           </p>
@@ -23,7 +23,7 @@ export function Footer({ profile, siteSettings }: FooterProps) {
           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#9AA7B8]">
             <a
               href={`mailto:${profile.email}`}
-              className="inline-flex items-center gap-1.5 hover:text-[#39DDF5]"
+              className="inline-flex min-w-0 max-w-full items-center gap-1.5 break-all hover:text-[#39DDF5] sm:break-normal"
             >
               <Mail className="h-3.5 w-3.5 text-[#39DDF5]" aria-hidden="true" />
               <span>{profile.email}</span>

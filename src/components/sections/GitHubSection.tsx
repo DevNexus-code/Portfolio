@@ -201,17 +201,17 @@ export function GitHubSection({
 
         <div className="mt-8 space-y-6">
           {/* Compact Verified GitHub Profile Bar */}
-          <div className="nexus-card flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
-            <div className="flex items-center gap-4">
+          <div className="nexus-card flex flex-wrap items-center justify-between gap-4 rounded-2xl p-4 sm:p-5">
+            <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
               <Image
                 src={avatarSrc}
                 alt={`${profile.full_name} GitHub avatar`}
                 width={52}
                 height={52}
                 unoptimized
-                className="h-13 w-13 rounded-full border-2 border-[#39DDF5]/40 object-cover"
+                className="h-12 w-12 shrink-0 rounded-full border-2 border-[#39DDF5]/40 object-cover sm:h-13 sm:w-13"
               />
-              <div>
+              <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="font-display text-base font-bold text-[#F4F7FB]">
                     {liveState.profile?.name || profile.full_name}
@@ -269,7 +269,7 @@ export function GitHubSection({
               {displayRepos.map((repo) => (
                 <article
                   key={repo.id}
-                  className="nexus-card nexus-card-interactive flex flex-col justify-between rounded-xl p-5"
+                  className="nexus-card nexus-card-interactive flex min-w-0 flex-col justify-between rounded-xl p-5"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">

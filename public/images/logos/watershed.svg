@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="88" viewBox="0 0 340 88">
+  <path d="M44 12C44 12 22 36 22 52C22 64.15 31.85 74 44 74C56.15 74 66 64.15 66 52C66 36 44 12 44 12Z" fill="none" stroke="#38BDF8" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M35 53C38 45 48 41 55 44C52 53 45 60 35 60Z" fill="#22C55E"/>
+  <text x="82" y="46" fill="#F4F7FB" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="25" font-weight="800" letter-spacing="1">WATERSHED</text>
+  <text x="83" y="65" fill="#38BDF8" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" letter-spacing="2.2">WATERSHED YATRA</text>
+</svg>

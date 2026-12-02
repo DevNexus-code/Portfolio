@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="84" viewBox="0 0 380 84">
+  <rect x="6" y="14" width="56" height="56" rx="12" fill="#1D9BF0"/>
+  <rect x="19" y="24" width="7" height="36" rx="2" fill="#080B12"/>
+  <circle cx="38" cy="46" r="13" fill="none" stroke="#FFFFFF" stroke-width="6.5"/>
+  <text x="76" y="53" fill="#F4F7FB" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="28" font-weight="700" letter-spacing="-0.4">Besant Technologies</text>
+</svg>

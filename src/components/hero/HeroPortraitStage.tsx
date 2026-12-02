@@ -36,7 +36,7 @@ export function HeroPortraitStage({
   const resolvedPortraitUrl = portraitUrl || "/api/portrait";
 
   return (
-    <div className="relative mx-auto aspect-[4/5] w-full max-w-[340px] sm:max-w-[430px] lg:max-w-[520px] overflow-visible">
+    <div className="relative mx-auto aspect-[4/5] w-full max-w-[270px] overflow-visible sm:max-w-[430px] lg:max-w-[520px]">
       {/* Soft cyan & violet rim lighting behind the transparent cutout portrait */}
       <div
         className="pointer-events-none absolute left-1/2 top-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#39DDF5]/14 blur-[95px]"

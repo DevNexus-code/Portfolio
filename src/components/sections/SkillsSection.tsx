@@ -112,7 +112,9 @@ interface SkillsSectionProps {
 
 export function SkillsSection({ skills }: SkillsSectionProps) {
   const publicSkills = skills.filter(
-    (skill) => !/mega\s*cloud/i.test(skill.name)
+    (skill) =>
+      !/mega\s*cloud/i.test(skill.name) &&
+      skill.category.trim().toLowerCase() !== "cybersecurity"
   );
 
   const grouped = new Map<string, SkillRecord[]>();
@@ -148,7 +150,7 @@ export function SkillsSection({ skills }: SkillsSectionProps) {
           <SectionHeading
             eyebrow="Skills"
             title="TECHNOLOGY SKILLS"
-            description="Core programming languages, frameworks, databases, cloud platforms, developer tools, and applied security knowledge."
+            description="Core programming languages, frameworks, databases, cloud platforms, and developer tools."
           />
         </Reveal>
 
@@ -165,20 +167,20 @@ export function SkillsSection({ skills }: SkillsSectionProps) {
             const items = grouped.get(category) || [];
 
             return (
-              <Reveal key={category} delayMs={index * 45}>
+              <Reveal key={category} delayMs={index * 45} className="h-full">
                 <article
                   style={{ backgroundImage: meta.bgPattern }}
-                  className="nexus-card nexus-card-interactive relative flex h-full flex-col overflow-hidden rounded-2xl p-6"
+                  className="nexus-card nexus-card-interactive relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl p-4 sm:p-6"
                 >
                   <div className="flex items-center justify-between border-b border-[#94B3D6]/12 pb-4">
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
                       <span
-                        className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#94B3D6]/20 bg-[#101622]"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#94B3D6]/20 bg-[#101622]"
                         style={{ color: meta.accent }}
                       >
                         <CategoryIcon className="h-5 w-5" aria-hidden="true" />
                       </span>
-                      <div>
+                      <div className="min-w-0">
                         <h3 className="font-display text-base font-bold text-[#F4F7FB]">
                           {category}
                         </h3>
@@ -191,7 +193,9 @@ export function SkillsSection({ skills }: SkillsSectionProps) {
 
                   <div
                     className={`mt-5 grid gap-2.5 ${
-                      items.length <= 3 ? "grid-cols-1" : "grid-cols-2"
+                      items.length <= 3
+                        ? "grid-cols-1"
+                        : "grid-cols-1 min-[360px]:grid-cols-2"
                     }`}
                   >
                     {items.map((item) => {
@@ -201,7 +205,7 @@ export function SkillsSection({ skills }: SkillsSectionProps) {
                       return (
                         <div
                           key={item.id}
-                          className="flex min-h-12 items-center gap-2.5 rounded-xl border border-[#94B3D6]/14 bg-[#101622]/90 px-3 py-2 text-xs font-semibold text-[#DCE7F5]"
+                          className="flex min-w-0 min-h-11 items-center gap-2 rounded-xl border border-[#94B3D6]/14 bg-[#101622]/90 px-2.5 py-2 text-xs font-semibold text-[#DCE7F5] sm:min-h-12 sm:gap-2.5 sm:px-3"
                         >
                           {iconPath ? (
                             <Image
@@ -222,7 +226,9 @@ export function SkillsSection({ skills }: SkillsSectionProps) {
                               aria-hidden="true"
                             />
                           )}
-                          <span className="leading-snug">{item.name}</span>
+                          <span className="min-w-0 break-words leading-snug">
+                            {item.name}
+                          </span>
                         </div>
                       );
                     })}

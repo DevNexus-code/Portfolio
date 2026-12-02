@@ -1,8 +1,14 @@
+import fs from "node:fs";
+import path from "node:path";
 import zlib from "node:zlib";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SEED_PORTFOLIO_DATA } from "@/data/seed-portfolio";
 import { APPROVED_MEGA_CAREER_ASSETS, getApprovedMegaCareerAsset } from "@/lib/mega-portfolio-map";
 import { extractZipTextEntry, parseDocxResumeBlocks } from "@/lib/docx-preview";
+import {
+  enrichCertificationsWithSeed,
+  enrichProjectsWithSeed,
+} from "@/lib/portfolio-enrichment";
 import {
   clearGitHubCacheForTests,
   fetchGitHubPublicData,
@@ -37,10 +43,14 @@ describe("GOKULPRASANTH S Portfolio Seed & Authenticity Guardrails", () => {
       "GOKUL_PRASANTH_S_Resume.docx"
     );
     for (const project of SEED_PORTFOLIO_DATA.projects) {
-      expect(project.github_url).toBeNull();
-      expect(project.live_demo_url).toBeNull();
+      expect(project.github_url).toMatch(/^https:\/\/github\.com\/DevNexus-code\//);
+      expect(project.document_url).toBeTruthy();
       expect(project.thumbnail_url).toMatch(/^\/images\/projects\/.+\.svg$/);
     }
+    const edunex = SEED_PORTFOLIO_DATA.projects.find(
+      (p) => p.slug === "edunex-student-staff-management"
+    );
+    expect(edunex?.live_demo_url).toBe("https://edunex-five.vercel.app");
     for (const cert of SEED_PORTFOLIO_DATA.certifications) {
       expect(cert.mega_node_id).toBeTruthy();
       expect(getApprovedMegaCareerAsset(cert.mega_node_id!)).not.toBeNull();
@@ -308,5 +318,86 @@ describe("DOCX Resume Preview Extractor", () => {
 
   it("returns empty blocks cleanly for non-zip buffers", () => {
     expect(parseDocxResumeBlocks(Buffer.from("not a zip archive"))).toEqual([]);
+  });
+});
+
+describe("Certificate Preview Modal & DB Enrichment", () => {
+  it("restores verified MEGA node IDs onto minimal Supabase certification rows without duplicating seed entries", () => {
+    const dbRows = [
+      {
+        id: "db-cert-1",
+        title: "Basics of Python",
+        provider: "Infosys Springboard",
+        issue_date: null,
+        valid_until: null,
+        credential_id: null,
+        credential_url: null,
+        certificate_image_url: null,
+        category: "Python" as const,
+        skills: ["Python"],
+        description: "Foundational Python certification",
+        verification_status: "verified" as const,
+        display_order: 1,
+        is_published: true,
+      },
+    ];
+
+    const enriched = enrichCertificationsWithSeed(dbRows);
+    expect(enriched).toHaveLength(27);
+
+    const pythonCert = enriched.find(
+      (c) => c.provider === "Infosys Springboard" && c.title === "Basics of Python"
+    );
+    expect(pythonCert?.mega_node_id).toBe("nWhTQBTa");
+    expect(pythonCert?.preview_kind).toBe("image");
+    expect(pythonCert?.file_name).toBe("Basics of Python.jpg");
+  });
+
+  it("includes explicit loading, error recovery, and single-request preview states in MegaDocumentModal", () => {
+    const modalSource = fs.readFileSync(
+      path.join(process.cwd(), "src", "components", "ui", "MegaDocumentModal.tsx"),
+      "utf8"
+    );
+    expect(modalSource).toContain("Loading document preview");
+    expect(modalSource).toContain("Retry Preview");
+    expect(modalSource).toContain("URL.createObjectURL(blob)");
+    expect(modalSource).toContain("URL.revokeObjectURL(objectUrl)");
+    expect(modalSource).not.toContain("mode=download");
+  });
+
+  it("enriches minimal stored project rows with code, demo, document, and preview URLs", () => {
+    const raw = [
+      {
+        ...SEED_PORTFOLIO_DATA.projects[0],
+        github_url: null,
+        live_demo_url: null,
+        document_url: null,
+        thumbnail_url: null,
+      },
+    ];
+    const enriched = enrichProjectsWithSeed(raw);
+    expect(enriched[0]?.github_url).toBe("https://github.com/DevNexus-code/EDUNEX");
+    expect(enriched[0]?.live_demo_url).toBe("https://edunex-five.vercel.app");
+    expect(enriched[0]?.document_url).toBe("https://github.com/DevNexus-code/EDUNEX/tree/main/docs");
+    expect(enriched[0]?.thumbnail_url).toBe("/images/projects/edunex-system.svg");
+  });
+
+  it("removes non-resume download links from ExperienceSection while preserving Resume downloads", () => {
+    const expSource = fs.readFileSync(
+      path.join(process.cwd(), "src", "components", "sections", "ExperienceSection.tsx"),
+      "utf8"
+    );
+    const resumeBtnSource = fs.readFileSync(
+      path.join(process.cwd(), "src", "components", "ui", "ResumeActionButton.tsx"),
+      "utf8"
+    );
+    const footerSource = fs.readFileSync(
+      path.join(process.cwd(), "src", "components", "layout", "Footer.tsx"),
+      "utf8"
+    );
+
+    expect(expSource).not.toContain("mode=download");
+    expect(resumeBtnSource).toContain("download={downloadName}");
+    expect(footerSource).toContain("DOWNLOAD RESUME");
   });
 });

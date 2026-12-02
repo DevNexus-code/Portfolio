@@ -58,9 +58,9 @@ export function AboutSection({ profile }: AboutSectionProps) {
         <div className="mt-10 grid gap-8 lg:grid-cols-12">
           {/* Biography & Credentials Summary */}
           <Reveal className="min-w-0 lg:col-span-7">
-            <div className="nexus-card h-full rounded-xl p-6 sm:p-8">
+            <div className="nexus-card h-full min-w-0 rounded-xl p-5 sm:p-8">
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#94B3D6]/12 pb-4">
-                <div>
+                <div className="min-w-0">
                   <h3 className="font-display text-xl font-bold text-[#F4F7FB]">
                     {profile.full_name}
                   </h3>

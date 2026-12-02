@@ -127,6 +127,7 @@ export const projectUpsertSchema = z.object({
   dev_status: z.string().trim().min(2).max(60),
   github_url: optionalHttpUrl,
   live_demo_url: optionalHttpUrl,
+  document_url: optionalHttpOrLocalPath,
   thumbnail_url: optionalHttpOrLocalPath,
   is_featured: z.boolean().default(false),
   is_published: z.boolean().default(true),

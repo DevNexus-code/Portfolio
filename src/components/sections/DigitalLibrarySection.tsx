@@ -5,7 +5,6 @@ import {
   AlertCircle,
   Award,
   ChevronRight,
-  Download,
   ExternalLink,
   Eye,
   File,
@@ -408,7 +407,6 @@ export function DigitalLibrarySection({
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filteredItems.map((item) => {
                 const Icon = CATEGORY_ICON[item.category] ?? File;
-                const downloadUrl = `/api/library/file?id=${encodeURIComponent(item.id)}&mode=download`;
                 const safeMegaUrl = isAllowedHref(item.openInMegaUrl)
                   ? item.openInMegaUrl
                   : null;
@@ -461,15 +459,6 @@ export function DigitalLibrarySection({
                         <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>View</span>
                       </button>
-
-                      <a
-                        href={downloadUrl}
-                        download={item.fileName}
-                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[#94B3D6]/25 bg-[#101622] px-3 py-1.5 text-xs font-medium text-[#F4F7FB] transition-colors hover:border-[#39DDF5]/45 hover:text-[#39DDF5]"
-                      >
-                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Download</span>
-                      </a>
 
                       {safeMegaUrl && (
                         <a

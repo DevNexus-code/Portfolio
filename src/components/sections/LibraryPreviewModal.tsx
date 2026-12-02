@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import {
-  Download,
   ExternalLink,
   FileWarning,
   X,
@@ -81,7 +80,6 @@ export function LibraryPreviewModal({
   if (!item) return null;
 
   const previewUrl = `/api/library/file?id=${encodeURIComponent(item.id)}&mode=preview`;
-  const downloadUrl = `/api/library/file?id=${encodeURIComponent(item.id)}&mode=download`;
   const safeMegaUrl = isAllowedHref(item.openInMegaUrl)
     ? item.openInMegaUrl
     : null;
@@ -118,15 +116,6 @@ export function LibraryPreviewModal({
           </div>
 
           <div className="flex items-center gap-2">
-            <a
-              href={downloadUrl}
-              download={item.fileName}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#39DDF5] px-3 py-1.5 text-xs font-semibold text-[#080B12] hover:bg-[#5ce5f8]"
-            >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Download</span>
-            </a>
-
             {safeMegaUrl && (
               <a
                 href={safeMegaUrl}

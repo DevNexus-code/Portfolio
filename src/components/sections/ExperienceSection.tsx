@@ -3,7 +3,6 @@
 import { useState } from "react";
 import {
   Briefcase,
-  Download,
   Eye,
   FileText,
   FolderOpen,
@@ -50,16 +49,16 @@ export function ExperienceSection({ experiences }: ExperienceSectionProps) {
             const supportingDocs = item.supporting_docs ?? [];
 
             return (
-              <Reveal key={item.id} delayMs={idx * 45}>
-                <article className="nexus-card nexus-card-interactive flex h-full flex-col justify-between rounded-xl p-6">
-                  <div>
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <span className="inline-flex items-center gap-1.5 rounded-md border border-[#39DDF5]/35 bg-[#39DDF5]/10 px-2.5 py-1 font-mono-tech text-[11px] font-semibold text-[#39DDF5]">
-                        <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
+              <Reveal key={item.id} delayMs={idx * 45} className="h-full">
+                <article className="nexus-card nexus-card-interactive flex h-full min-w-0 flex-col justify-between rounded-xl p-5 sm:p-6">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-start justify-between gap-2.5 sm:gap-3">
+                      <span className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-[#39DDF5]/35 bg-[#39DDF5]/10 px-2.5 py-1 font-mono-tech text-[11px] font-semibold text-[#39DDF5]">
+                        <Briefcase className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>{item.slot_label || `Internship ${idx + 1}`}</span>
                       </span>
 
-                      <span className="rounded-md border border-[#94B3D6]/20 bg-[#101622] px-2.5 py-1 font-mono-tech text-xs text-[#F4F7FB]">
+                      <span className="max-w-full rounded-md border border-[#94B3D6]/20 bg-[#101622] px-2.5 py-1 font-mono-tech text-xs text-[#F4F7FB]">
                         {item.period_label}
                       </span>
                     </div>
@@ -146,15 +145,6 @@ export function ExperienceSection({ experiences }: ExperienceSectionProps) {
                         <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>View Certificate</span>
                       </button>
-
-                      <a
-                        href={`/api/mega-asset?nodeId=${encodeURIComponent(certNodeId)}&mode=download`}
-                        download={certFileName}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3 py-2 text-xs font-medium text-[#F4F7FB] transition-colors hover:border-[#39DDF5]/45 hover:text-[#39DDF5]"
-                      >
-                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Download</span>
-                      </a>
                     </div>
                   )}
                 </article>

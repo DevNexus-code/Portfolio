@@ -1,6 +1,10 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { SEED_PORTFOLIO_DATA } from "@/data/seed-portfolio";
 import { getLocalPublicPortfolioBundle } from "@/lib/local-portfolio-store";
+import {
+  enrichCertificationsWithSeed,
+  enrichProjectsWithSeed,
+} from "@/lib/portfolio-enrichment";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import type {
@@ -112,11 +116,9 @@ export async function getPortfolioData(): Promise<PortfolioDataBundle> {
       imagesByProject.set(img.project_id, list);
     }
 
-    const dbProjects = ((projectsRes.data ?? []) as ProjectRecord[]).map(
-      (proj) => ({
-        ...proj,
-        images: imagesByProject.get(proj.id) ?? [],
-      })
+    const dbProjects = enrichProjectsWithSeed(
+      (projectsRes.data ?? []) as ProjectRecord[],
+      imagesByProject
     );
 
     const hasDatabaseContent = Boolean(profileRes.data || dbProjects.length > 0);
@@ -124,10 +126,47 @@ export async function getPortfolioData(): Promise<PortfolioDataBundle> {
       return getLocalPublicPortfolioBundle();
     }
 
+    const rawProfile =
+      (profileRes.data as ProfileRecord | null) ?? SEED_PORTFOLIO_DATA.profile;
+    const enrichedProfile: ProfileRecord = {
+      ...rawProfile,
+      hero_portrait_url:
+        rawProfile.hero_portrait_url ?? SEED_PORTFOLIO_DATA.profile.hero_portrait_url,
+      resume_url: rawProfile.resume_url ?? SEED_PORTFOLIO_DATA.profile.resume_url,
+      resume_filename:
+        rawProfile.resume_filename ?? SEED_PORTFOLIO_DATA.profile.resume_filename,
+    };
+
+    const seedExpMap = new Map(
+      SEED_PORTFOLIO_DATA.experiences.map((e) => [
+        `${e.organization.toLowerCase()}::${e.role_title.toLowerCase()}`,
+        e,
+      ])
+    );
+    const dbExperiences = ((experiencesRes.data ?? []) as ExperienceRecord[]).map(
+      (exp) => {
+        const match = seedExpMap.get(
+          `${exp.organization.toLowerCase()}::${exp.role_title.toLowerCase()}`
+        );
+        return {
+          ...exp,
+          slot_label: exp.slot_label ?? match?.slot_label ?? null,
+          certificate_node_id:
+            exp.certificate_node_id ?? match?.certificate_node_id ?? null,
+          certificate_file_name:
+            exp.certificate_file_name ?? match?.certificate_file_name ?? null,
+          supporting_docs: exp.supporting_docs ?? match?.supporting_docs,
+        };
+      }
+    );
+
+    const dbCerts = enrichCertificationsWithSeed(
+      (certificationsRes.data ?? []) as CertificationRecord[]
+    );
+
     return {
       dataSource: "supabase",
-      profile:
-        (profileRes.data as ProfileRecord | null) ?? SEED_PORTFOLIO_DATA.profile,
+      profile: enrichedProfile,
       siteSettings:
         (settingsRes.data as SiteSettingsRecord | null) ??
         SEED_PORTFOLIO_DATA.siteSettings,
@@ -138,13 +177,11 @@ export async function getPortfolioData(): Promise<PortfolioDataBundle> {
           ? (skillsRes.data as SkillRecord[])
           : SEED_PORTFOLIO_DATA.skills,
       experiences:
-        (experiencesRes.data as ExperienceRecord[] | null)?.length
-          ? (experiencesRes.data as ExperienceRecord[])
+        dbExperiences.length > 0
+          ? dbExperiences
           : SEED_PORTFOLIO_DATA.experiences,
       certifications:
-        (certificationsRes.data as CertificationRecord[] | null)?.length
-          ? (certificationsRes.data as CertificationRecord[])
-          : SEED_PORTFOLIO_DATA.certifications,
+        dbCerts.length > 0 ? dbCerts : SEED_PORTFOLIO_DATA.certifications,
       education:
         (educationRes.data as EducationRecord[] | null)?.length
           ? (educationRes.data as EducationRecord[])

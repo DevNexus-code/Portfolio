@@ -737,7 +737,7 @@ async function getSharedCareerStorage(cfg: EnvMegaConfig): Promise<MegaStorage> 
   }
 
   const ttlMs = Math.max(cfg.ttlMinutes, 15) * 60 * 1000;
-  const promise = connectCareerStorageOnce(cfg, 65_000).catch((err) => {
+  const promise = connectCareerStorageOnce(cfg, 95_000).catch((err) => {
     if (globalForMega.__portfolioMegaSession?.promise === promise) {
       globalForMega.__portfolioMegaSession = null;
     }
@@ -843,7 +843,7 @@ export async function resolveApprovedCareerAssetByNodeId(
     };
   }
 
-  const diskMaxAgeMs = Math.max(cfg.ttlMinutes, 120) * 60 * 1000;
+  const diskMaxAgeMs = Math.max(cfg.ttlMinutes, 24 * 60) * 60 * 1000;
   const diskCached = await readApprovedAssetDiskCache(entry.nodeId, diskMaxAgeMs);
   if (diskCached && diskCached.length > 0) {
     assetBufferCache.set(entry.nodeId, {
