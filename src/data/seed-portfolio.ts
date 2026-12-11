@@ -29,8 +29,8 @@ export const SEED_PORTFOLIO_DATA: PortfolioDataBundle = {
     github_profile_url: "https://github.com/DevNexus-code",
     github_verified: true,
     linkedin_url: "https://linkedin.com/in/gokulprasanth-s-b29b012a6/",
-    instagram_username: null,
-    instagram_url: null,
+    instagram_username: "@omnivert_007",
+    instagram_url: "https://instagram.com/omnivert_007?avpt=MXVrMGJrbXd5Y2sxNA==",
     is_published: true,
   },
   siteSettings: {
