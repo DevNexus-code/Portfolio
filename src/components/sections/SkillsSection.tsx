@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { isPublicSkillAllowed } from "@/lib/portfolio-enrichment";
 import type { SkillRecord } from "@/types/portfolio";
 
 const CATEGORY_META: Record<
@@ -111,11 +112,7 @@ interface SkillsSectionProps {
 }
 
 export function SkillsSection({ skills }: SkillsSectionProps) {
-  const publicSkills = skills.filter(
-    (skill) =>
-      !/mega\s*cloud/i.test(skill.name) &&
-      skill.category.trim().toLowerCase() !== "cybersecurity"
-  );
+  const publicSkills = skills.filter(isPublicSkillAllowed);
 
   const grouped = new Map<string, SkillRecord[]>();
   publicSkills.forEach((skill) =>
@@ -154,7 +151,11 @@ export function SkillsSection({ skills }: SkillsSectionProps) {
           />
         </Reveal>
 
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div
+          className={`mt-10 grid gap-5 sm:grid-cols-2 ${
+            categories.length === 4 ? "lg:grid-cols-2" : "lg:grid-cols-3"
+          }`}
+        >
           {categories.map((category, index) => {
             const meta = CATEGORY_META[category] || {
               icon: Code2,
@@ -213,6 +214,8 @@ export function SkillsSection({ skills }: SkillsSectionProps) {
                               alt=""
                               width={20}
                               height={20}
+                              loading="eager"
+                              unoptimized
                               className="h-5 w-5 shrink-0 object-contain"
                             />
                           ) : isSecurity ? (

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { FirebaseAnalytics } from "@/components/analytics/FirebaseAnalytics";
+import { InteractiveCursor } from "@/components/ui/InteractiveCursor";
 import { getPortfolioData } from "@/lib/portfolio-data";
 import { getSiteUrl } from "@/lib/supabase/config";
 import "./globals.css";
@@ -90,6 +91,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to main content
         </a>
         {children}
+        <InteractiveCursor />
         <FirebaseAnalytics />
       </body>
     </html>

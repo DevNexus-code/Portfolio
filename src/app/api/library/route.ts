@@ -40,7 +40,7 @@ export async function GET() {
   } catch {
     return NextResponse.json(
       {
-        error: "Unable to connect to MEGA Cloud Library right now. Please try again shortly.",
+        error: "Unable to connect to the Digital Library right now. Please try again shortly.",
       },
       { status: 502 }
     );

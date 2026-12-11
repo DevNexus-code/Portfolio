@@ -36,8 +36,10 @@ export function Navbar({
   const [adminOptionVisible, setAdminOptionVisible] = useState(false);
 
   const tapTimestamps = useRef<number[]>([]);
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressTriggeredRef = useRef(false);
   const containerRef = useRef<HTMLElement | null>(null);
-  const avatarSrc = portraitUrl || "/api/portrait";
+  const avatarSrc = portraitUrl || "/images/profile-circle-avatar.jpg";
 
   useEffect(() => {
     if (!desktopMenuOpen && !adminOptionVisible) return;
@@ -69,13 +71,13 @@ export function Navbar({
   }, [desktopMenuOpen, adminOptionVisible]);
 
   /**
-   * Secret 3-tap/click discovery gesture on the owner's profile photograph.
-   * Requires 3 consecutive rapid clicks within 850ms so normal navigation never
-   * accidentally triggers it.
+   * Secret 3-tap/click OR 700ms long-press gesture on the owner's profile photograph.
+   * Requires deliberate rapid taps within 1800ms or touch-and-hold so normal navigation
+   * never accidentally triggers it while staying reliable on mobile touchscreens.
    */
   const recordProfileTap = (): boolean => {
     const now = Date.now();
-    const recent = tapTimestamps.current.filter((t) => now - t <= 1200);
+    const recent = tapTimestamps.current.filter((t) => now - t <= 1800);
     recent.push(now);
     tapTimestamps.current = recent;
 
@@ -89,13 +91,42 @@ export function Navbar({
     return false;
   };
 
+  const clearLongPressTimer = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  const handleAvatarPointerDown = () => {
+    longPressTriggeredRef.current = false;
+    clearLongPressTimer();
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTriggeredRef.current = true;
+      tapTimestamps.current = [];
+      setAdminOptionVisible(true);
+      setDesktopMenuOpen(false);
+      setMobileOpen(false);
+    }, 650);
+  };
+
   const handleDesktopPhotoClick = () => {
+    clearLongPressTimer();
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
+      return;
+    }
     if (recordProfileTap()) return;
     setAdminOptionVisible(false);
     setDesktopMenuOpen((v) => !v);
   };
 
   const handleMobilePhotoClick = () => {
+    clearLongPressTimer();
+    if (longPressTriggeredRef.current) {
+      longPressTriggeredRef.current = false;
+      return;
+    }
     if (recordProfileTap()) return;
     setAdminOptionVisible(false);
     setMobileOpen((v) => !v);
@@ -111,19 +142,25 @@ export function Navbar({
         <div className="flex min-w-0 items-center gap-2 sm:gap-3 lg:hidden">
           <button
             type="button"
+            onPointerDown={handleAvatarPointerDown}
+            onPointerUp={clearLongPressTimer}
+            onPointerCancel={clearLongPressTimer}
+            onContextMenu={(e) => e.preventDefault()}
             onClick={handleMobilePhotoClick}
             aria-expanded={mobileOpen}
             aria-controls="mobile-navigation-drawer"
             aria-label={`${fullName} menu trigger`}
-            className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border-2 border-[#39DDF5]/65 bg-[#101622] transition-transform hover:scale-105 cursor-pointer sm:h-10 sm:w-10"
+            className="relative h-9 w-9 shrink-0 touch-manipulation select-none overflow-hidden rounded-full border-2 border-[#39DDF5]/65 bg-[#101622] transition-transform hover:scale-105 cursor-pointer sm:h-10 sm:w-10"
           >
             <Image
               src={avatarSrc}
               alt={`${fullName} portrait`}
               fill
-              unoptimized={avatarSrc.startsWith("/api/")}
+              priority
+              unoptimized
+              draggable={false}
               sizes="40px"
-              className="object-cover object-top"
+              className="pointer-events-none object-cover object-top"
             />
           </button>
           <Link
@@ -138,18 +175,24 @@ export function Navbar({
         <div className="hidden items-center gap-3.5 lg:flex">
           <button
             type="button"
+            onPointerDown={handleAvatarPointerDown}
+            onPointerUp={clearLongPressTimer}
+            onPointerCancel={clearLongPressTimer}
+            onContextMenu={(e) => e.preventDefault()}
             onClick={handleDesktopPhotoClick}
             aria-expanded={desktopMenuOpen}
             aria-label={`${fullName} navigation menu`}
-            className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border-2 border-[#39DDF5]/65 bg-[#101622] shadow-[0_0_20px_-6px_rgba(57,221,245,0.6)] transition-transform hover:scale-105 cursor-pointer"
+            className="relative h-11 w-11 shrink-0 touch-manipulation select-none overflow-hidden rounded-full border-2 border-[#39DDF5]/65 bg-[#101622] shadow-[0_0_20px_-6px_rgba(57,221,245,0.6)] transition-transform hover:scale-105 cursor-pointer"
           >
             <Image
               src={avatarSrc}
               alt={`${fullName} portrait`}
               fill
-              unoptimized={avatarSrc.startsWith("/api/")}
+              priority
+              unoptimized
+              draggable={false}
               sizes="44px"
-              className="object-cover object-top"
+              className="pointer-events-none object-cover object-top"
             />
           </button>
           <Link
@@ -163,15 +206,25 @@ export function Navbar({
         {/* Desktop horizontal section navigation */}
         <nav
           aria-label="Primary navigation"
-          className="hidden items-center gap-0.5 lg:flex"
+          className="hidden items-center gap-1 lg:flex"
         >
-          {NAV_LINKS.slice(1).map((item) => (
+          {NAV_LINKS.slice(1).map((item, idx) => (
             <Link
               key={item.href}
               href={item.href}
-              className="rounded-md px-2.5 py-2 text-xs font-medium text-[#A8B7CA] transition-colors hover:bg-white/[0.04] hover:text-[#39DDF5] xl:px-3 xl:text-sm"
+              className={`relative rounded-md px-3 py-2 text-xs font-medium transition-colors xl:px-3.5 xl:text-sm ${
+                idx === 0
+                  ? "text-[#39DDF5]"
+                  : "text-[#A8B7CA] hover:bg-white/[0.04] hover:text-[#39DDF5]"
+              }`}
             >
-              {item.label}
+              <span>{item.label}</span>
+              {idx === 0 && (
+                <span
+                  className="pointer-events-none absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-[#39DDF5] shadow-[0_0_12px_#39DDF5]"
+                  aria-hidden="true"
+                />
+              )}
             </Link>
           ))}
         </nav>

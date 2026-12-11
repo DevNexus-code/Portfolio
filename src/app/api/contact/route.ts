@@ -1,6 +1,11 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
-import { appendLocalContactMessage } from "@/lib/local-portfolio-store";
+import { SEED_PORTFOLIO_DATA } from "@/data/seed-portfolio";
+import { sendContactNotificationEmail } from "@/lib/contact-mailer";
+import {
+  appendLocalContactMessage,
+  readLocalStore,
+} from "@/lib/local-portfolio-store";
 import { checkSlidingRateLimit, hashClientIp } from "@/lib/rate-limit";
 import { hasServiceRoleKey, isSupabaseConfigured } from "@/lib/supabase/config";
 import { createServiceSupabaseClient } from "@/lib/supabase/service";
@@ -71,20 +76,39 @@ export async function POST(request: NextRequest) {
   }
 
   if (!isSupabaseConfigured() || !hasServiceRoleKey()) {
-    await appendLocalContactMessage({
+    const localState = await readLocalStore().catch(() => null);
+    const saved = await appendLocalContactMessage({
       sender_name: parsed.data.sender_name,
       sender_email: parsed.data.sender_email,
       subject: parsed.data.subject,
       message: parsed.data.message,
       ip_hash: ipHash,
     });
+    const mailResult = await sendContactNotificationEmail(
+      {
+        sender_name: parsed.data.sender_name,
+        sender_email: parsed.data.sender_email,
+        subject: parsed.data.subject,
+        message: parsed.data.message,
+        receivedAtIso: saved.created_at,
+      },
+      localState?.profile.email ?? SEED_PORTFOLIO_DATA.profile.email
+    );
+    if (mailResult.status === "failed" && mailResult.errorMessage) {
+      console.error("[contact-mailer] local notification failed:", mailResult.errorMessage);
+    }
+
     revalidatePath("/control-room");
     revalidatePath("/admin");
 
     return NextResponse.json(
       {
         ok: true,
-        message: "Message received. Thank you for reaching out!",
+        emailForwarded: mailResult.delivered,
+        deliveryStatus: mailResult.status,
+        message: mailResult.delivered
+          ? "Message sent directly to email and saved. Thank you for reaching out!"
+          : "Message saved to inbox, though direct email delivery is unavailable on this server.",
       },
       { status: 201 }
     );
@@ -117,10 +141,36 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const { data: profileRow } = await serviceClient
+    .from("profiles")
+    .select("email")
+    .eq("slug", "primary")
+    .maybeSingle();
+
+  const mailResult = await sendContactNotificationEmail(
+    {
+      sender_name: parsed.data.sender_name,
+      sender_email: parsed.data.sender_email,
+      subject: parsed.data.subject,
+      message: parsed.data.message,
+    },
+    profileRow?.email ?? SEED_PORTFOLIO_DATA.profile.email
+  );
+  if (mailResult.status === "failed" && mailResult.errorMessage) {
+    console.error("[contact-mailer] notification failed:", mailResult.errorMessage);
+  }
+
+  revalidatePath("/control-room");
+  revalidatePath("/admin");
+
   return NextResponse.json(
     {
       ok: true,
-      message: "Message received. Thank you for reaching out!",
+      emailForwarded: mailResult.delivered,
+      deliveryStatus: mailResult.status,
+      message: mailResult.delivered
+        ? "Message sent directly to email and saved. Thank you for reaching out!"
+        : "Message saved to inbox, though direct email delivery is unavailable on this server.",
     },
     { status: 201 }
   );

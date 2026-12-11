@@ -5,7 +5,6 @@ import { createPortal } from "react-dom";
 import {
   ArrowLeft,
   Download,
-  ExternalLink,
   Eye,
   FileText,
   Loader2,
@@ -13,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import type { ResumePreviewBlock } from "@/lib/docx-preview";
+import { PdfAsImagesViewer } from "./PdfAsImagesViewer";
 
 interface ResumeActionButtonProps {
   resumeUrl: string | null;
@@ -67,10 +67,10 @@ export function ResumeActionButton({
 
   const baseStyles =
     variant === "nav"
-      ? "inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#39DDF5]/35 bg-[#39DDF5]/10 px-2.5 py-1.5 text-[11px] font-semibold tracking-normal text-[#39DDF5] transition-colors hover:border-[#39DDF5]/60 hover:bg-[#39DDF5]/20 cursor-pointer sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs sm:tracking-wide"
+      ? "inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border border-[#39DDF5]/45 bg-[#0C172B]/85 px-3 py-1.5 text-[11px] font-semibold tracking-normal text-[#E8F4FF] shadow-[0_0_20px_-6px_rgba(57,221,245,0.55)] transition-all hover:border-[#39DDF5] hover:bg-[#39DDF5]/18 hover:text-white cursor-pointer sm:gap-2 sm:px-4 sm:py-2 sm:text-xs sm:tracking-wide"
       : variant === "primary"
-        ? "inline-flex items-center justify-center gap-2 rounded-lg bg-[#39DDF5] px-5 py-3 text-sm font-semibold text-[#080B12] transition-all hover:bg-[#5ce5f8] cursor-pointer"
-        : "inline-flex items-center justify-center gap-2 rounded-lg border border-[#94B3D6]/25 bg-[#101622]/90 px-5 py-3 text-sm font-semibold text-[#F4F7FB] transition-colors hover:border-[#39DDF5]/50 hover:text-[#39DDF5] cursor-pointer";
+        ? "inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#2563EB] via-[#1D8CF8] to-[#39DDF5] px-5 py-3 text-sm font-semibold text-white shadow-[0_0_28px_-6px_rgba(56,189,248,0.65)] transition-all hover:brightness-110 cursor-pointer"
+        : "inline-flex items-center justify-center gap-2 rounded-full border border-[#94B3D6]/25 bg-[#101622]/90 px-5 py-3 text-sm font-semibold text-[#F4F7FB] transition-colors hover:border-[#39DDF5]/50 hover:text-[#39DDF5] cursor-pointer";
 
   async function loadResumePreview(targetUrl: string) {
     const isLocalResumeApi = targetUrl.startsWith("/api/resume");
@@ -229,18 +229,6 @@ export function ResumeActionButton({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {preview.kind === "pdf" && (
-              <a
-                href={preview.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#94B3D6]/25 bg-[#101622] px-3 py-2 text-xs font-semibold text-[#F4F7FB] transition-colors hover:border-[#9270FF]/55"
-              >
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Open Tab</span>
-              </a>
-            )}
-
             <a
               href={resumeUrl}
               download={downloadName}
@@ -275,20 +263,10 @@ export function ResumeActionButton({
           )}
 
           {preview.kind === "pdf" && (
-            <div className="h-[66vh] min-h-[360px] w-full overflow-hidden rounded-lg border border-[#94B3D6]/15 bg-[#101622]">
-              <object
-                data={preview.url}
-                type="application/pdf"
-                aria-label="GOKULPRASANTH S Resume PDF"
-                className="h-full w-full"
-              >
-                <iframe
-                  src={preview.url}
-                  title="GOKULPRASANTH S Resume PDF"
-                  className="h-full w-full border-0"
-                />
-              </object>
-            </div>
+            <PdfAsImagesViewer
+              sourceUrl={preview.url}
+              title="GOKULPRASANTH S — Resume"
+            />
           )}
 
           {preview.kind === "docx" && (

@@ -7,7 +7,7 @@
     <meta name="description" content="Role-governed academic operations platform covering admissions, attendance, fee ledgers, automated grading, and timetable conflict checks." />
     <meta name="theme-color" content="#080B12" />
     <link rel="stylesheet" href="../css/styles.css" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"EDUNEX — Student & Staff Management System","description":"EDUNEX is a comprehensive academic administration system engineered with React, TypeScript, Node.js, Express, Prisma ORM, Supabase PostgreSQL, and Firebase Authentication to unify student, faculty, financial, and examination workflows.","applicationCategory":"Full Stack","author":{"@type":"Person","name":"GOKULPRASANTH S"},"keywords":"React, TypeScript, Node.js, Express, Prisma ORM, PostgreSQL (Supabase), Firebase Authentication"}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"EDUNEX — Student & Staff Management System","description":"EDUNEX is a comprehensive academic administration system engineered with React, TypeScript, Node.js, and Express to unify student, faculty, financial, and examination workflows.","applicationCategory":"Full Stack","author":{"@type":"Person","name":"GOKULPRASANTH S"},"keywords":"React, TypeScript, Node.js, Express, REST APIs"}</script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -15,7 +15,7 @@
     <header class="site-header">
       <div class="container nav-bar">
         <a href="../index.html#home" class="brand-link" aria-label="GOKULPRASANTH S — Home">
-          <img src="../assets/portrait-cutout.png" alt="GOKULPRASANTH S" width="34" height="34" style="border-radius:9999px;border:2px solid rgba(57,221,245,0.65);object-fit:cover;object-position:top" />
+          <img src="../assets/profile-circle-avatar.jpg" alt="GOKULPRASANTH S" width="34" height="34" style="border-radius:9999px;border:2px solid rgba(57,221,245,0.65);object-fit:cover;object-position:top" />
           <span class="brand-text">GOKULPRASANTH S</span>
         </a>
         <nav class="desktop-nav" aria-label="Primary navigation">
@@ -62,11 +62,22 @@
           </div>
         </header>
 
+        <div class="nexus-card" style="margin-top: 2rem; overflow: hidden; background: #080b12">
+          <img
+            src="../assets/projects/edunex/01-institutional-dashboard.jpg"
+            alt="EDUNEX Institutional Dashboard showing summary metrics and quick navigation"
+            style="display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; padding: 0.5rem"
+          />
+          <p style="border-top: 1px solid var(--border-subtle); background: #0b101b; padding: 0.65rem 1rem; font-size: 0.78rem; color: var(--text-muted)">
+            Institutional Command Dashboard — live student, faculty, curriculum, attendance, and collections overview
+          </p>
+        </div>
+
         <div class="experience-layout" style="margin-top: 2.25rem">
           <div style="display: grid; gap: 1.5rem">
             <section class="nexus-card card-pad">
               <h2 style="font-size: 1.125rem; font-weight: 700">Project Overview</h2>
-              <p style="margin-top: 0.75rem; font-size: 0.9rem; color: var(--text-muted)">EDUNEX is a comprehensive academic administration system engineered with React, TypeScript, Node.js, Express, Prisma ORM, Supabase PostgreSQL, and Firebase Authentication to unify student, faculty, financial, and examination workflows.</p>
+              <p style="margin-top: 0.75rem; font-size: 0.9rem; color: var(--text-muted)">EDUNEX is a comprehensive academic administration system engineered with React, TypeScript, Node.js, and Express to unify student, faculty, financial, and examination workflows.</p>
             </section>
 
             <div class="grid-two">
@@ -76,7 +87,7 @@
               </section>
               <section class="nexus-card card-pad">
                 <h2 style="font-size: 1rem; font-weight: 700">Engineered Solution</h2>
-                <p style="margin-top: 0.65rem; font-size: 0.875rem; color: var(--text-muted)">Architected a unified full-stack platform enforcing seven-tier role-based access control, automated examination grade calculation, real-time timetable conflict detection, and audit-logged sensitive operations backed by Prisma ORM and PostgreSQL.</p>
+                <p style="margin-top: 0.65rem; font-size: 0.875rem; color: var(--text-muted)">Architected a unified full-stack platform enforcing seven-tier role-based access control, automated examination grade calculation, real-time timetable conflict detection, and audit-logged sensitive operations.</p>
               </section>
             </div>
 
@@ -95,6 +106,40 @@
                 <li class="sub-card" style="font-size: 0.8rem; padding: 0.65rem 0.875rem">&bull; Timetable conflict detection</li>
               </ul>
             </section>
+
+            <section id="documentation" class="nexus-card card-pad">
+              <h2 style="font-size: 1.125rem; font-weight: 700">Screenshots &amp; Visual Documentation</h2>
+              <div class="grid-two" style="margin-top: 1rem; gap: 1rem">
+                <figure style="margin: 0; overflow: hidden; border-radius: 0.625rem; border: 1px solid var(--border-subtle); background: #080b12">
+                  <img src="../assets/projects/edunex/01-institutional-dashboard.jpg" alt="EDUNEX Institutional Dashboard" loading="lazy" style="display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: contain; padding: 0.35rem" />
+                  <figcaption style="padding: 0.55rem 0.75rem; font-size: 0.78rem; color: var(--text-muted); background: #0b101b">Institutional Command Dashboard — live student, faculty, curriculum, attendance, and collections overview</figcaption>
+                </figure>
+                <figure style="margin: 0; overflow: hidden; border-radius: 0.625rem; border: 1px solid var(--border-subtle); background: #080b12">
+                  <img src="../assets/projects/edunex/02-student-admissions.jpg" alt="EDUNEX Student Management and Admissions" loading="lazy" style="display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: contain; padding: 0.35rem" />
+                  <figcaption style="padding: 0.55rem 0.75rem; font-size: 0.78rem; color: var(--text-muted); background: #0b101b">Student Management &amp; Admissions — directory filtering by department, course, and status</figcaption>
+                </figure>
+                <figure style="margin: 0; overflow: hidden; border-radius: 0.625rem; border: 1px solid var(--border-subtle); background: #080b12">
+                  <img src="../assets/projects/edunex/03-faculty-staff-directory.jpg" alt="EDUNEX Faculty and Staff Directory" loading="lazy" style="display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: contain; padding: 0.35rem" />
+                  <figcaption style="padding: 0.55rem 0.75rem; font-size: 0.78rem; color: var(--text-muted); background: #0b101b">Faculty &amp; Staff Directory — institutional personnel, category, and status filtering</figcaption>
+                </figure>
+                <figure style="margin: 0; overflow: hidden; border-radius: 0.625rem; border: 1px solid var(--border-subtle); background: #080b12">
+                  <img src="../assets/projects/edunex/04-academic-curriculum.jpg" alt="EDUNEX Academic Structure and Curriculum" loading="lazy" style="display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: contain; padding: 0.35rem" />
+                  <figcaption style="padding: 0.55rem 0.75rem; font-size: 0.78rem; color: var(--text-muted); background: #0b101b">Academic Structure &amp; Curriculum — departments, courses, subjects, and session configuration</figcaption>
+                </figure>
+                <figure style="margin: 0; overflow: hidden; border-radius: 0.625rem; border: 1px solid var(--border-subtle); background: #080b12">
+                  <img src="../assets/projects/edunex/05-attendance-register.jpg" alt="EDUNEX Attendance Management" loading="lazy" style="display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: contain; padding: 0.35rem" />
+                  <figcaption style="padding: 0.55rem 0.75rem; font-size: 0.78rem; color: var(--text-muted); background: #0b101b">Attendance Management — sequential attendance workflow with bulk marking and CSV/Excel export</figcaption>
+                </figure>
+                <figure style="margin: 0; overflow: hidden; border-radius: 0.625rem; border: 1px solid var(--border-subtle); background: #080b12">
+                  <img src="../assets/projects/edunex/06-navigation-drawer.jpg" alt="EDUNEX Role-Based Navigation Drawer" loading="lazy" style="display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: contain; padding: 0.35rem" />
+                  <figcaption style="padding: 0.55rem 0.75rem; font-size: 0.78rem; color: var(--text-muted); background: #0b101b">Role-Based Navigation &amp; Governance Drawer — campus operations and audit trail access</figcaption>
+                </figure>
+                <figure style="margin: 0; overflow: hidden; border-radius: 0.625rem; border: 1px solid var(--border-subtle); background: #080b12">
+                  <img src="../assets/projects/edunex/07-campus-login.jpg" alt="EDUNEX Campus Portal Sign-In" loading="lazy" style="display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: contain; padding: 0.35rem" />
+                  <figcaption style="padding: 0.55rem 0.75rem; font-size: 0.78rem; color: var(--text-muted); background: #0b101b">Campus Portal Sign-In — institutional credential sign-in with RBAC</figcaption>
+                </figure>
+              </div>
+            </section>
           </div>
 
           <aside style="display: flex; flex-direction: column; gap: 1.25rem">
@@ -105,9 +150,7 @@
                 <li class="tech-pill">TypeScript</li>
                 <li class="tech-pill">Node.js</li>
                 <li class="tech-pill">Express</li>
-                <li class="tech-pill">Prisma ORM</li>
-                <li class="tech-pill">PostgreSQL (Supabase)</li>
-                <li class="tech-pill">Firebase Authentication</li>
+                <li class="tech-pill">REST APIs</li>
               </ul>
             </section>
 

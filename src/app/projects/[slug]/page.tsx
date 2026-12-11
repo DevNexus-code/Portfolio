@@ -122,19 +122,22 @@ async function CachedProjectCaseStudy({ slug }: { slug: string }) {
     keywords: project.tech_stack.join(", "),
   };
 
-  const gallery = [
-    ...(project.thumbnail_url
-      ? [
-          {
-            id: "thumb",
-            image_url: project.thumbnail_url,
-            caption: `${project.title} — Primary View`,
-            alt_text: `${project.title} primary screenshot`,
-          },
-        ]
-      : []),
-    ...(project.images ?? []),
-  ];
+  const realImages = (project.images ?? []).filter(
+    (img) => img.is_published !== false
+  );
+  const gallery =
+    realImages.length > 0
+      ? realImages
+      : project.thumbnail_url
+        ? [
+            {
+              id: "thumb",
+              image_url: project.thumbnail_url,
+              caption: `${project.title} — Primary View`,
+              alt_text: `${project.title} primary screenshot`,
+            },
+          ]
+        : [];
 
   return (
     <div className="flex min-h-screen flex-col bg-[#080B12] text-[#F4F7FB]">
@@ -252,7 +255,7 @@ async function CachedProjectCaseStudy({ slug }: { slug: string }) {
 
           {/* Large Hero Visual Preview */}
           {gallery[0] && (
-            <div className="mt-8 overflow-hidden rounded-2xl border border-[#39DDF5]/25 bg-[#0B101B] shadow-2xl">
+            <div className="mt-8 overflow-hidden rounded-2xl border border-[#39DDF5]/25 bg-[#080B12] shadow-2xl">
               <div className="relative aspect-[16/9] w-full">
                 <Image
                   src={gallery[0].image_url}
@@ -260,9 +263,18 @@ async function CachedProjectCaseStudy({ slug }: { slug: string }) {
                   fill
                   unoptimized={gallery[0].image_url.endsWith(".svg")}
                   sizes="(max-width: 1024px) 100vw, 1024px"
-                  className="object-cover"
+                  className={
+                    gallery[0].image_url.endsWith(".svg")
+                      ? "object-cover"
+                      : "object-contain p-2"
+                  }
                 />
               </div>
+              {gallery[0].caption && !gallery[0].image_url.endsWith(".svg") && (
+                <p className="border-t border-[#94B3D6]/12 bg-[#0B101B] px-4 py-2.5 text-xs text-[#9AA7B8]">
+                  {gallery[0].caption}
+                </p>
+              )}
             </div>
           )}
 
@@ -330,14 +342,18 @@ async function CachedProjectCaseStudy({ slug }: { slug: string }) {
                         key={img.id}
                         className="overflow-hidden rounded-lg border border-[#94B3D6]/15 bg-[#0B101B]"
                       >
-                        <div className="relative aspect-[16/10] w-full">
+                        <div className="relative aspect-[16/10] w-full bg-[#080B12]">
                           <Image
                             src={img.image_url}
                             alt={img.alt_text}
                             fill
                             unoptimized={img.image_url.endsWith(".svg")}
                             sizes="(max-width: 768px) 100vw, 420px"
-                            className="object-cover"
+                            className={
+                              img.image_url.endsWith(".svg")
+                                ? "object-cover"
+                                : "object-contain p-1.5"
+                            }
                           />
                         </div>
                         {img.caption && (

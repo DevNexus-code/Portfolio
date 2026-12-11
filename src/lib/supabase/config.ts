@@ -5,7 +5,9 @@ const PLACEHOLDER_URLS = new Set([
 
 const PLACEHOLDER_KEYS = new Set([
   "your-supabase-anon-key",
+  "your-supabase-publishable-key",
   "your-supabase-service-role-key",
+  "your-supabase-secret-key",
 ]);
 
 export function getSupabaseUrl(): string | null {
@@ -23,7 +25,9 @@ export function getSupabaseUrl(): string | null {
 }
 
 export function getSupabaseAnonKey(): string | null {
-  const value = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+  const value =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
   if (!value || PLACEHOLDER_KEYS.has(value)) return null;
   return value;
 }
@@ -32,8 +36,22 @@ export function getSupabaseServiceRoleKey(): string | null {
   if (typeof window !== "undefined") {
     throw new Error("Service role key must never be accessed on the client.");
   }
-  const value = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const value =
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    process.env.SUPABASE_SECRET_KEY?.trim();
   if (!value || PLACEHOLDER_KEYS.has(value)) return null;
+  return value;
+}
+
+export function getSupabaseDatabaseUrl(): string | null {
+  if (typeof window !== "undefined") {
+    throw new Error("Database connection string must never be accessed on the client.");
+  }
+  const value = process.env.DATABASE_URL?.trim();
+  if (!value || value.includes("[YOUR-DATABASE-PASSWORD]")) return null;
+  if (!value.startsWith("postgresql://") && !value.startsWith("postgres://")) {
+    return null;
+  }
   return value;
 }
 

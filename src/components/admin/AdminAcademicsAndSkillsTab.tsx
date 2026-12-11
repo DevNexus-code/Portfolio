@@ -57,6 +57,10 @@ export function AdminAcademicsAndSkillsTab({
     entry_type: "internship" as ExperienceRecord["entry_type"],
     location_mode: "",
     period_label: "",
+    duration_label: "",
+    status_label: "Completed",
+    technologiesText: "",
+    responsibilitiesText: "",
     description: "",
     project_reference: "",
     display_order: 0,
@@ -87,6 +91,7 @@ export function AdminAcademicsAndSkillsTab({
     credential_id: "",
     credential_url: null as string | null,
     certificate_image_url: null as string | null,
+    internship_id: "" as string,
     verification_status: "self_reported" as CertificationRecord["verification_status"],
     category: "Technical",
     display_order: 0,
@@ -225,7 +230,29 @@ export function AdminAcademicsAndSkillsTab({
           onSubmit={(e) => {
             e.preventDefault();
             startTransition(async () => {
-              const res = await upsertExperienceAction(expForm);
+              const payload = {
+                id: expForm.id,
+                organization: expForm.organization,
+                role_title: expForm.role_title,
+                entry_type: expForm.entry_type,
+                location_mode: expForm.location_mode,
+                period_label: expForm.period_label,
+                duration_label: expForm.duration_label || null,
+                status_label: expForm.status_label || "Completed",
+                technologies: expForm.technologiesText
+                  .split(",")
+                  .map((s) => s.trim())
+                  .filter(Boolean),
+                responsibilities: expForm.responsibilitiesText
+                  .split("\n")
+                  .map((s) => s.trim())
+                  .filter(Boolean),
+                description: expForm.description,
+                project_reference: expForm.project_reference,
+                display_order: expForm.display_order,
+                is_published: expForm.is_published,
+              };
+              const res = await upsertExperienceAction(payload);
               setStatus({ ok: res.ok, text: res.message });
               if (res.ok) {
                 setExpForm({
@@ -235,6 +262,10 @@ export function AdminAcademicsAndSkillsTab({
                   entry_type: "internship",
                   location_mode: "",
                   period_label: "",
+                  duration_label: "",
+                  status_label: "Completed",
+                  technologiesText: "",
+                  responsibilitiesText: "",
                   description: "",
                   project_reference: "",
                   display_order: experiences.length + 1,
@@ -297,6 +328,24 @@ export function AdminAcademicsAndSkillsTab({
             />
             <input
               type="text"
+              placeholder="Duration (e.g. 1 Month)"
+              value={expForm.duration_label}
+              onChange={(e) =>
+                setExpForm({ ...expForm, duration_label: e.target.value })
+              }
+              className="rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3 py-2 text-sm text-[#F4F7FB]"
+            />
+            <input
+              type="text"
+              placeholder="Status (e.g. Completed)"
+              value={expForm.status_label}
+              onChange={(e) =>
+                setExpForm({ ...expForm, status_label: e.target.value })
+              }
+              className="rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3 py-2 text-sm text-[#F4F7FB]"
+            />
+            <input
+              type="text"
               placeholder="Location / Mode (optional)"
               value={expForm.location_mode}
               onChange={(e) =>
@@ -312,6 +361,27 @@ export function AdminAcademicsAndSkillsTab({
                 setExpForm({ ...expForm, project_reference: e.target.value })
               }
               className="rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3 py-2 text-sm text-[#F4F7FB]"
+            />
+            <input
+              type="text"
+              placeholder="Technologies (comma-separated: React, Node.js, MongoDB)"
+              value={expForm.technologiesText}
+              onChange={(e) =>
+                setExpForm({ ...expForm, technologiesText: e.target.value })
+              }
+              className="sm:col-span-2 rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3 py-2 text-sm text-[#F4F7FB]"
+            />
+            <textarea
+              rows={3}
+              placeholder="Responsibilities (one per line)"
+              value={expForm.responsibilitiesText}
+              onChange={(e) =>
+                setExpForm({
+                  ...expForm,
+                  responsibilitiesText: e.target.value,
+                })
+              }
+              className="sm:col-span-2 rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3 py-2 text-sm text-[#F4F7FB]"
             />
             <textarea
               rows={2}
@@ -377,6 +447,10 @@ export function AdminAcademicsAndSkillsTab({
                       entry_type: exp.entry_type,
                       location_mode: exp.location_mode ?? "",
                       period_label: exp.period_label,
+                      duration_label: exp.duration_label ?? "",
+                      status_label: exp.status_label ?? "Completed",
+                      technologiesText: (exp.technologies ?? []).join(", "),
+                      responsibilitiesText: (exp.responsibilities ?? []).join("\n"),
                       description: exp.description ?? "",
                       project_reference: exp.project_reference ?? "",
                       display_order: exp.display_order,
@@ -602,7 +676,11 @@ export function AdminAcademicsAndSkillsTab({
         onSubmit={(e) => {
           e.preventDefault();
           startTransition(async () => {
-            const res = await upsertCertificationAction(certForm);
+            const res = await upsertCertificationAction({
+              ...certForm,
+              internship_id: certForm.internship_id || null,
+              is_internship_certificate: Boolean(certForm.internship_id),
+            });
             setStatus({ ok: res.ok, text: res.message });
             if (res.ok) {
               setCertForm({
@@ -614,6 +692,7 @@ export function AdminAcademicsAndSkillsTab({
                 credential_id: "",
                 credential_url: null,
                 certificate_image_url: null,
+                internship_id: "",
                 verification_status: "self_reported",
                 category: "Technical",
                 display_order: certifications.length + 1,
@@ -681,6 +760,20 @@ export function AdminAcademicsAndSkillsTab({
             <option value="pending_verification">Pending Verification</option>
             <option value="verified">Verified</option>
           </select>
+          <select
+            value={certForm.internship_id}
+            onChange={(e) =>
+              setCertForm({ ...certForm, internship_id: e.target.value })
+            }
+            className="rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3 py-2 text-sm text-[#F4F7FB]"
+          >
+            <option value="">Standalone General Certification</option>
+            {experiences.map((exp) => (
+              <option key={exp.id} value={exp.id}>
+                Link to Internship: {exp.organization}
+              </option>
+            ))}
+          </select>
           <input
             type="url"
             placeholder="Official Verification URL (optional)"
@@ -691,7 +784,7 @@ export function AdminAcademicsAndSkillsTab({
                 credential_url: e.target.value || null,
               })
             }
-            className="rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3 py-2 text-sm text-[#F4F7FB]"
+            className="sm:col-span-2 rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3 py-2 text-sm text-[#F4F7FB]"
           />
           <div className="sm:col-span-2">
             <AdminUploadField
@@ -772,6 +865,7 @@ export function AdminAcademicsAndSkillsTab({
                     credential_id: cert.credential_id ?? "",
                     credential_url: cert.credential_url,
                     certificate_image_url: cert.certificate_image_url,
+                    internship_id: cert.internship_id ?? "",
                     verification_status: cert.verification_status,
                     category: cert.category,
                     display_order: cert.display_order,

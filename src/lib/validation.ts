@@ -102,6 +102,14 @@ export const profileUpdateSchema = z.object({
   github_profile_url: optionalHttpUrl,
   github_verified: z.boolean().default(false),
   linkedin_url: optionalHttpUrl,
+  instagram_username: z
+    .string()
+    .trim()
+    .max(80)
+    .optional()
+    .nullable()
+    .transform((val) => (val && val.length > 0 ? val : null)),
+  instagram_url: optionalHttpUrl,
   is_published: z.boolean().default(true),
 });
 
@@ -144,13 +152,23 @@ export const skillUpsertSchema = z.object({
 
 export const experienceUpsertSchema = z.object({
   id: optionalRecordId,
+  slug: z.string().trim().max(160).optional(),
   organization: z.string().trim().min(2).max(160),
   role_title: z.string().trim().min(2).max(180),
   entry_type: z.enum(["internship", "training", "additional_training"]),
   location_mode: z.string().trim().max(100).optional().nullable(),
   period_label: z.string().trim().min(2).max(120),
-  description: z.string().trim().max(1000).optional().nullable(),
+  start_date: z.string().trim().max(80).optional().nullable(),
+  end_date: z.string().trim().max(80).optional().nullable(),
+  duration_label: z.string().trim().max(120).optional().nullable(),
+  status_label: z.string().trim().max(60).optional().nullable(),
+  logo_url: optionalHttpOrLocalPath,
+  description: z.string().trim().max(2000).optional().nullable(),
   project_reference: z.string().trim().max(200).optional().nullable(),
+  responsibilities: z.array(z.string().trim().min(1).max(320)).optional(),
+  technologies: z.array(z.string().trim().min(1).max(80)).optional(),
+  skills_gained: z.array(z.string().trim().min(1).max(200)).optional(),
+  learning_outcomes: z.array(z.string().trim().min(1).max(320)).optional(),
   display_order: z.number().int().min(0).max(999).default(0),
   is_published: z.boolean().default(true),
 });
@@ -164,6 +182,8 @@ export const certificationUpsertSchema = z.object({
   credential_id: z.string().trim().max(120).optional().nullable(),
   credential_url: optionalHttpUrl,
   certificate_image_url: optionalHttpOrLocalPath,
+  internship_id: z.string().trim().max(120).optional().nullable(),
+  is_internship_certificate: z.boolean().optional().default(false),
   verification_status: z.enum(["verified", "pending_verification", "self_reported"]),
   category: z.string().trim().min(2).max(80).default("Technical"),
   display_order: z.number().int().min(0).max(999).default(0),

@@ -98,8 +98,8 @@ export default function OpenGraphImage() {
             paddingTop: "24px",
           }}
         >
-          <span>Tirupattur, Tamil Nadu, India</span>
-          <span style={{ color: "#9270FF" }}>Next.js · Python · MERN · SQL</span>
+          <span>Bengaluru, Karnataka, India, 560100</span>
+          <span style={{ color: "#9270FF" }}>Next.js · Python · MERN · TypeScript</span>
         </div>
       </div>
     ),

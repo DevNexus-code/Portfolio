@@ -8,7 +8,7 @@ window.NEXUS_DATA = {
     designation: "FULL STACK DEVELOPER",
     email: "prasanthgokul736@gmail.com",
     phone: "+91 7094610210",
-    location: "Tirupattur, Tamil Nadu, India",
+    location: "Bengaluru, Karnataka, India, 560100",
     secondaryLocation: null,
     resumeFilename: "GOKUL_PRASANTH_S_Resume.docx",
     linkedinUrl: "https://linkedin.com/in/gokulprasanth-s-b29b012a6/",
@@ -30,28 +30,31 @@ window.NEXUS_DATA = {
     },
     {
       category: "Databases",
-      items: ["MySQL", "MongoDB", "PostgreSQL", "Oracle Database", "Firebase", "Supabase"],
+      items: [
+        "MongoDB",
+        "MySQL",
+        "PostgreSQL",
+        "Supabase",
+        "Firebase Firestore",
+        "Oracle Database",
+        "Firebase",
+      ],
     },
     {
       category: "Cloud and Platforms",
       items: [
         "Vercel",
+        "Firebase",
+        "Supabase",
         "Firebase Hosting",
         "Oracle Cloud Infrastructure",
+        "GitHub",
         "GitHub Pages",
       ],
     },
     {
       category: "Development",
-      items: ["Git", "GitHub", "Prisma ORM"],
-    },
-    {
-      category: "Cybersecurity",
-      items: [
-        "Password Entropy & Pattern Analysis",
-        "Role-Based Access Control (RBAC)",
-        "Input Validation & Audit Logging",
-      ],
+      items: ["Git", "GitHub", "Vercel", "Prisma ORM"],
     },
   ],
   projects: [
@@ -66,6 +69,43 @@ window.NEXUS_DATA = {
         "Role-governed academic operations platform covering admissions, attendance, fee ledgers, automated grading, and timetable conflict checks.",
       note: null,
       previewImage: null,
+      images: [
+        {
+          imageUrl: "assets/projects/edunex/01-institutional-dashboard.jpg",
+          caption:
+            "Institutional Command Dashboard — live student, faculty, curriculum, attendance, and collections overview",
+        },
+        {
+          imageUrl: "assets/projects/edunex/02-student-admissions.jpg",
+          caption:
+            "Student Management & Admissions — directory filtering by department, course, and status",
+        },
+        {
+          imageUrl: "assets/projects/edunex/03-faculty-staff-directory.jpg",
+          caption:
+            "Faculty & Staff Directory — institutional personnel, category, and status filtering",
+        },
+        {
+          imageUrl: "assets/projects/edunex/04-academic-curriculum.jpg",
+          caption:
+            "Academic Structure & Curriculum — departments, courses, subjects, and session configuration",
+        },
+        {
+          imageUrl: "assets/projects/edunex/05-attendance-register.jpg",
+          caption:
+            "Attendance Management — sequential attendance workflow with bulk marking and CSV/Excel export",
+        },
+        {
+          imageUrl: "assets/projects/edunex/06-navigation-drawer.jpg",
+          caption:
+            "Role-Based Navigation & Governance Drawer — campus operations and audit trail access",
+        },
+        {
+          imageUrl: "assets/projects/edunex/07-campus-login.jpg",
+          caption:
+            "Campus Portal Sign-In — institutional credential sign-in with RBAC",
+        },
+      ],
       liveDemoUrl: "https://edunex-five.vercel.app",
       githubUrl: "https://github.com/DevNexus-code/EDUNEX",
       documentUrl: "https://github.com/DevNexus-code/EDUNEX/tree/main/docs",
@@ -74,9 +114,7 @@ window.NEXUS_DATA = {
         "TypeScript",
         "Node.js",
         "Express",
-        "Prisma ORM",
-        "PostgreSQL (Supabase)",
-        "Firebase Authentication",
+        "REST APIs",
       ],
     },
     {
@@ -95,11 +133,10 @@ window.NEXUS_DATA = {
       documentUrl: "https://github.com/DevNexus-code/AI-Budget-Utilization-Monitoring-System/tree/main/docs",
       tech: [
         "Angular 19",
-        "Firebase Authentication",
-        "Firestore",
-        "Cloud Functions",
-        "Firebase Storage",
+        "TypeScript",
         "Chart.js",
+        "REST APIs",
+        "PDF & CSV Export",
       ],
     },
     {
@@ -132,7 +169,7 @@ window.NEXUS_DATA = {
       liveDemoUrl: "https://devnexus-code.github.io/MensWare/",
       githubUrl: "https://github.com/DevNexus-code/MensWare",
       documentUrl: "https://github.com/DevNexus-code/MensWare/blob/main/README.md",
-      tech: ["Next.js", "React", "TypeScript", "Tailwind CSS", "Prisma"],
+      tech: ["Next.js", "React", "TypeScript", "Tailwind CSS"],
     },
     {
       slug: "ai-tamil-speech-recognition",
@@ -164,7 +201,7 @@ window.NEXUS_DATA = {
       liveDemoUrl: "https://devnexus-code.github.io/JARVES/",
       githubUrl: "https://github.com/DevNexus-code/JARVES",
       documentUrl: "https://github.com/DevNexus-code/JARVES/blob/main/README.md",
-      tech: ["HTML5", "CSS3", "JavaScript", "Firebase"],
+      tech: ["HTML5", "CSS3", "JavaScript"],
     },
   ],
   internships: [
@@ -224,7 +261,7 @@ window.NEXUS_DATA = {
         { title: "Internship Attendance Report", docType: "Attendance Report", nodeId: "rOhD3Rpa", fileName: "WL-INT-ATT-2026-00312.pdf", previewKind: "pdf" },
         { title: "Internship Logbook", docType: "Logbook", nodeId: "LehnlJKD", fileName: "WL-INT-LOG-2026-00312.pdf", previewKind: "pdf" },
         { title: "Skills Transcript", docType: "Skills Transcript", nodeId: "bPhVHDrY", fileName: "WL-INT-SKL-2026-00208.pdf", previewKind: "pdf" },
-        { title: "Intern ID Card (PDF)", docType: "ID Card", nodeId: "nPpBnbqJ", fileName: "WL-INT-IDC-2026-00848.pdf", previewKind: "pdf" },
+        { title: "Intern ID Card", docType: "ID Card", nodeId: "nPpBnbqJ", fileName: "WL-INT-IDC-2026-00848.pdf", previewKind: "pdf" },
         { title: "Virtual Intern Badge", docType: "ID Badge", nodeId: "afpllLha", fileName: "wartens-id-card-WL-INT-2026-01072.png", previewKind: "image" },
       ],
     },
@@ -239,9 +276,8 @@ window.NEXUS_DATA = {
     { title: "Oracle Cloud Infrastructure 2025 Certified AI Foundations Associate", provider: "Oracle", date: "August 13, 2025", category: "Cloud & AI", status: "Verified File", nodeId: "zHZ11Ria", fileName: "Oracle Cloud Infrastructure 2025 Certified AI Foundations Associate.pdf", previewKind: "pdf" },
     { title: "Oracle Database Foundation", provider: "Oracle", date: "November 20, 2025", category: "Databases", status: "Verified File", nodeId: "vSxFiDyT", fileName: "NM_Certificate (4).pdf", previewKind: "pdf" },
     { title: "English Language Communication — Cambridge", provider: "Naan Mudhalvan", date: "October 2, 2025", category: "Communication", status: "Verified File", nodeId: "uThRGTLa", fileName: "NM_Certificate (1).pdf", previewKind: "pdf" },
-    { title: "Sql Training", provider: "Besant Technologies", date: "August 13, 2026", category: "Databases", status: "Verified File", nodeId: "2LoVHZaQ", fileName: "besant technologies SQL.pdf", previewKind: "pdf" },
-    { title: "Full Stack Web Development Course Completion", provider: "EDU TANTR", date: "2025", category: "Full Stack", status: "Verified File", nodeId: "7OwX3ZKY", fileName: "COURSE COMPLETION CERTIFICATE Edu Tantr!.pdf", previewKind: "pdf" },
-    { title: "Introduction to MongoDB for Students", provider: "MongoDB University", date: "December 7, 2024", category: "Databases", status: "Verified File", nodeId: "2fBRnJRT", fileName: "Introduction to MongoDB for Students.pdf", previewKind: "pdf" },
+    { title: "Sql Training", provider: "Besant Technologies", date: "August 13, 2026", category: "Databases", status: "Verified", nodeId: "2LoVHZaQ", fileName: "besant technologies SQL.pdf", previewKind: "pdf" },
+    { title: "Introduction to MongoDB for Students", provider: "MongoDB University", date: "December 7, 2024", category: "Databases", status: "Verified", nodeId: "2fBRnJRT", fileName: "Introduction to MongoDB for Students.pdf", previewKind: "pdf" },
     { title: "Connecting to a MongoDB Database", provider: "MongoDB University", date: "December 7, 2024", category: "Databases", status: "Verified File", nodeId: "DXZBjB5R", fileName: "Connecting to a MongoDB Database.pdf", previewKind: "pdf" },
     { title: "MongoDB and the Document Model", provider: "MongoDB University", date: "December 7, 2024", category: "Databases", status: "Verified File", nodeId: "aGRXTLZL", fileName: "MongoDB and the Document Model.pdf", previewKind: "pdf" },
     { title: "Getting Started with MongoDB Atlas", provider: "MongoDB University", date: "December 7, 2024", category: "Databases", status: "Verified File", nodeId: "fGJB1LoQ", fileName: "Getting Started with MongoDB Atlas.pdf", previewKind: "pdf" },

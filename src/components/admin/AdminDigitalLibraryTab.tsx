@@ -80,15 +80,15 @@ export function AdminDigitalLibraryTab({
       });
       const json = await res.json();
       if (!res.ok) {
-        setStatus({ ok: false, text: json.error || "MEGA sync failed." });
+        setStatus({ ok: false, text: json.error || "Library sync failed." });
       } else {
         setStatus({
           ok: true,
-          text: `Synced ${json.syncedCount} read-only items from MEGA Cloud.`,
+          text: `Synced ${json.syncedCount} read-only archive items.`,
         });
       }
     } catch {
-      setStatus({ ok: false, text: "Network error during MEGA Cloud sync." });
+      setStatus({ ok: false, text: "Network error during library sync." });
     } finally {
       setSyncing(false);
     }
@@ -100,12 +100,12 @@ export function AdminDigitalLibraryTab({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="font-display text-lg font-bold text-[#F4F7FB]">
-              MEGA Cloud — My Digital Library
+              My Digital Library
             </h2>
             <p className="mt-1 text-xs text-[#9AA7B8]">
-              Add approved public MEGA shared links or server-allowlisted
-              folders. Operations are strictly read-only; no MEGA files are
-              ever modified or deleted.
+              Add approved public shared links or server-allowlisted folders.
+              Operations are strictly read-only; no archive files are ever
+              modified or deleted.
             </p>
           </div>
 
@@ -119,7 +119,7 @@ export function AdminDigitalLibraryTab({
               className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`}
               aria-hidden="true"
             />
-            <span>{syncing ? "Syncing MEGA..." : "Sync MEGA Library"}</span>
+            <span>{syncing ? "Syncing..." : "Sync Digital Library"}</span>
           </button>
         </div>
 
@@ -127,7 +127,7 @@ export function AdminDigitalLibraryTab({
           <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
             Public visitors only see items marked Approved Public &amp;
-            Published. Private MEGA credentials remain strictly server-only.
+            Published. Private archive credentials remain strictly server-only.
           </span>
         </div>
 
@@ -164,9 +164,9 @@ export function AdminDigitalLibraryTab({
               }
               className="mt-1 w-full rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3 py-2 text-sm text-[#F4F7FB]"
             >
-              <option value="shared_url">Public MEGA Share URL</option>
+              <option value="shared_url">Public Share URL</option>
               <option value="approved_account_folder">
-                Approved Server Account Folder (MEGA_APPROVED_FOLDERS)
+                Approved Server Account Folder
               </option>
             </select>
           </div>
@@ -174,12 +174,12 @@ export function AdminDigitalLibraryTab({
           {sourceForm.source_type === "shared_url" ? (
             <div className="sm:col-span-2">
               <label className="block text-xs font-medium text-[#F4F7FB]">
-                Public MEGA Share URL (Folder or File)
+                Public Share URL (Folder or File)
               </label>
               <input
                 type="url"
                 required
-                placeholder="https://mega.nz/folder/...#..."
+                placeholder="https://example.com/shared-folder"
                 value={sourceForm.mega_url}
                 onChange={(e) =>
                   setSourceForm({ ...sourceForm, mega_url: e.target.value })
@@ -190,7 +190,7 @@ export function AdminDigitalLibraryTab({
           ) : (
             <div className="sm:col-span-2">
               <label className="block text-xs font-medium text-[#F4F7FB]">
-                Approved Root Folder Name (must match MEGA_APPROVED_FOLDERS)
+                Approved Root Folder Name
               </label>
               <input
                 type="text"
@@ -251,7 +251,7 @@ export function AdminDigitalLibraryTab({
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#39DDF5]/40 bg-[#39DDF5]/15 px-4 py-2 text-xs font-semibold text-[#39DDF5] hover:bg-[#39DDF5]/25"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Add MEGA Source</span>
+              <span>Add Library Source</span>
             </button>
           </div>
         </form>
@@ -273,11 +273,11 @@ export function AdminDigitalLibraryTab({
       {/* Configured Sources */}
       <div className="space-y-3">
         <h3 className="font-display text-sm font-bold text-[#F4F7FB]">
-          Configured MEGA Sources ({sources.length})
+          Configured Sources ({sources.length})
         </h3>
         {sources.length === 0 ? (
           <div className="nexus-card rounded-xl p-6 text-center text-xs text-[#9AA7B8]">
-            No MEGA sources added yet.
+            No library sources added yet.
           </div>
         ) : (
           sources.map((src) => (
@@ -334,7 +334,7 @@ export function AdminDigitalLibraryTab({
         </h3>
         {items.length === 0 ? (
           <div className="nexus-card rounded-xl p-6 text-center text-xs text-[#9AA7B8]">
-            Sync an approved MEGA source above to review, categorize, and
+            Sync an approved library source above to review, categorize, and
             approve individual files.
           </div>
         ) : (

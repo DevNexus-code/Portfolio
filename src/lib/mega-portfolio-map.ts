@@ -391,7 +391,7 @@ export const APPROVED_MEGA_CAREER_ASSETS: ApprovedMegaAssetEntry[] = [
     previewKind: "pdf",
     group: "internship",
     folderHint: "PLC Programming internship",
-    title: "Wartens Ltd — Intern ID Card (PDF)",
+    title: "Wartens Ltd — Intern ID Card",
   },
   {
     nodeId: "afpllLha",
@@ -400,7 +400,7 @@ export const APPROVED_MEGA_CAREER_ASSETS: ApprovedMegaAssetEntry[] = [
     previewKind: "image",
     group: "internship",
     folderHint: "PLC Programming internship",
-    title: "Wartens Ltd — Virtual Intern Badge (PNG)",
+    title: "Wartens Ltd — Virtual Intern Badge",
   },
 ];
 

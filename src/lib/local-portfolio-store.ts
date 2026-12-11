@@ -2,10 +2,12 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import fsSync from "node:fs";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { SEED_PORTFOLIO_DATA } from "@/data/seed-portfolio";
 import {
   enrichCertificationsWithSeed,
+  enrichExperiencesWithSeed,
   enrichProjectsWithSeed,
 } from "@/lib/portfolio-enrichment";
 import type {
@@ -102,7 +104,7 @@ function normalizeLoadedState(
       : fallback.projects,
     skills: Array.isArray(raw.skills) ? raw.skills : fallback.skills,
     experiences: Array.isArray(raw.experiences)
-      ? raw.experiences
+      ? enrichExperiencesWithSeed(raw.experiences)
       : fallback.experiences,
     certifications: Array.isArray(raw.certifications)
       ? enrichCertificationsWithSeed(raw.certifications)
@@ -124,22 +126,29 @@ function normalizeLoadedState(
   };
 }
 
+const TMP_STORE_FILE = path.join(
+  os.tmpdir(),
+  "nexus-portfolio-data",
+  "portfolio-store.json"
+);
+
 export function readLocalStoreSync(): LocalPortfolioState {
   if (globalForStore.__portfolioLocalStoreState) {
     return structuredClone(globalForStore.__portfolioLocalStoreState);
   }
 
-  try {
-    const storeFile = getStoreFilePath();
-    if (fsSync.existsSync(storeFile)) {
-      const content = fsSync.readFileSync(storeFile, "utf8");
-      const parsed = JSON.parse(content) as Partial<LocalPortfolioState>;
-      const normalized = normalizeLoadedState(parsed);
-      globalForStore.__portfolioLocalStoreState = normalized;
-      return structuredClone(normalized);
+  for (const candidate of [TMP_STORE_FILE, getStoreFilePath()]) {
+    try {
+      if (fsSync.existsSync(/*turbopackIgnore: true*/ candidate)) {
+        const content = fsSync.readFileSync(/*turbopackIgnore: true*/ candidate, "utf8");
+        const parsed = JSON.parse(content) as Partial<LocalPortfolioState>;
+        const normalized = normalizeLoadedState(parsed);
+        globalForStore.__portfolioLocalStoreState = normalized;
+        return structuredClone(normalized);
+      }
+    } catch {
+      // Try next readable candidate location
     }
-  } catch {
-    // Fall back gracefully to initial seed state if store JSON is unreadable
   }
 
   const initial = createInitialState();
@@ -152,29 +161,36 @@ export async function readLocalStore(): Promise<LocalPortfolioState> {
     return structuredClone(globalForStore.__portfolioLocalStoreState);
   }
 
-  try {
-    const storeFile = getStoreFilePath();
-    const content = await fs.readFile(storeFile, "utf8");
-    const parsed = JSON.parse(content) as Partial<LocalPortfolioState>;
-    const normalized = normalizeLoadedState(parsed);
-    globalForStore.__portfolioLocalStoreState = normalized;
-    return structuredClone(normalized);
-  } catch {
-    return readLocalStoreSync();
+  for (const candidate of [TMP_STORE_FILE, getStoreFilePath()]) {
+    try {
+      const content = await fs.readFile(/*turbopackIgnore: true*/ candidate, "utf8");
+      const parsed = JSON.parse(content) as Partial<LocalPortfolioState>;
+      const normalized = normalizeLoadedState(parsed);
+      globalForStore.__portfolioLocalStoreState = normalized;
+      return structuredClone(normalized);
+    } catch {
+      // Try next readable candidate location
+    }
   }
+
+  return readLocalStoreSync();
 }
 
 async function persistLocalStore(state: LocalPortfolioState): Promise<void> {
   globalForStore.__portfolioLocalStoreState = structuredClone(state);
-  try {
-    const storeFile = getStoreFilePath();
-    const dir = path.dirname(storeFile);
-    await fs.mkdir(dir, { recursive: true });
-    const tmpFile = `${storeFile}.${process.pid}.${Date.now()}.tmp`;
-    await fs.writeFile(tmpFile, JSON.stringify(state, null, 2), "utf8");
-    await fs.rename(tmpFile, storeFile);
-  } catch {
-    // Read-only runtimes preserve edits in process memory without failing writes
+  const json = JSON.stringify(state, null, 2);
+
+  for (const target of [getStoreFilePath(), TMP_STORE_FILE]) {
+    try {
+      const dir = path.dirname(target);
+      await fs.mkdir(dir, { recursive: true });
+      const tmpFile = `${target}.${process.pid}.${Date.now()}.tmp`;
+      await fs.writeFile(tmpFile, json, "utf8");
+      await fs.rename(tmpFile, target);
+      return;
+    } catch {
+      // Fall back to os.tmpdir() when bundled app directory is read-only (e.g. serverless production)
+    }
   }
 }
 

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { Readable } from "node:stream";
 import {
@@ -261,30 +262,6 @@ export async function readMegaSharedUrlReadOnly(
   return results;
 }
 
-async function openReadOnlyAccountStorage(): Promise<MegaStorage> {
-  const cfg = getEnvMegaConfig();
-  if (!cfg.email || !cfg.password) {
-    throw new Error("MEGA account credentials are not configured on the server.");
-  }
-  if (cfg.approvedFolders.length === 0) {
-    throw new Error(
-      "MEGA_APPROVED_FOLDERS must list specific approved folder names. Full private account access is blocked."
-    );
-  }
-
-  const storage = new MegaStorage({
-    email: cfg.email,
-    password: cfg.password,
-    secondFactorCode: cfg.secondFactorCode,
-    autologin: true,
-    autoload: true,
-    keepalive: false,
-  });
-
-  await storage.ready;
-  return storage;
-}
-
 export async function readMegaApprovedAccountFolderReadOnly(
   folderName: string,
   defaultCategory?: DigitalLibraryCategory | null
@@ -301,38 +278,34 @@ export async function readMegaApprovedAccountFolderReadOnly(
     );
   }
 
-  const storage = await openReadOnlyAccountStorage();
-  try {
-    const targetFolder = (storage.root.children ?? []).find(
-      (child) =>
-        child.directory &&
-        (child.name?.trim().toLowerCase() ?? "") === normalizedTarget
-    );
+  const storage = await getSharedCareerStorage(cfg);
+  const targetFolder = (storage.root.children ?? []).find(
+    (child) =>
+      child.directory &&
+      (child.name?.trim().toLowerCase() ?? "") === normalizedTarget
+  );
 
-    if (!targetFolder) {
-      throw new Error(`Approved MEGA folder "${folderName}" was not found.`);
-    }
-
-    const results: ResolvedMegaNode[] = [];
-    walkMegaTree(
-      targetFolder,
-      targetFolder.name?.trim() || folderName,
-      {
-        sourceType: "approved_account_folder",
-        sourceKeyPrefix: `account-folder:${normalizedTarget}`,
-        sourceShareUrl: null,
-        sourceFolderName: targetFolder.name?.trim() || folderName,
-        defaultCategory,
-        isRootSingleFile: false,
-      },
-      results,
-      0
-    );
-
-    return results;
-  } finally {
-    await storage.close().catch(() => {});
+  if (!targetFolder) {
+    throw new Error(`Approved MEGA folder "${folderName}" was not found.`);
   }
+
+  const results: ResolvedMegaNode[] = [];
+  walkMegaTree(
+    targetFolder,
+    targetFolder.name?.trim() || folderName,
+    {
+      sourceType: "approved_account_folder",
+      sourceKeyPrefix: `account-folder:${normalizedTarget}`,
+      sourceShareUrl: null,
+      sourceFolderName: targetFolder.name?.trim() || folderName,
+      defaultCategory,
+      isRootSingleFile: false,
+    },
+    results,
+    0
+  );
+
+  return results;
 }
 
 export async function loadEnvConfiguredMegaNodes(
@@ -539,24 +512,60 @@ export async function resolveApprovedFileForStreaming(
     const match = nodes.find((n) => n.externalKey === key);
     if (!match) return null;
 
+    const cfg = getEnvMegaConfig();
+    const cacheKey = match.megaNodeId || key;
+    const diskMaxAgeMs = Math.max(cfg.ttlMinutes, 24 * 60) * 60 * 1000;
+
     return {
       fileName: match.fileName,
       mimeType: match.mimeType,
       fileSize: match.fileSize,
       openStream: async (range) => {
+        const cached = assetBufferCache.get(cacheKey);
+        if (cached && cached.expiresAt > Date.now()) {
+          const slice = range
+            ? cached.data.subarray(range.start, range.end + 1)
+            : cached.data;
+          return { stream: nodeReadableToWebStream(Readable.from(slice)) };
+        }
+
+        const diskCached = await readApprovedAssetDiskCache(cacheKey, diskMaxAgeMs);
+        if (diskCached && diskCached.length > 0) {
+          assetBufferCache.set(cacheKey, {
+            data: diskCached,
+            expiresAt: Date.now() + cfg.ttlMinutes * 60 * 1000,
+          });
+          const slice = range
+            ? diskCached.subarray(range.start, range.end + 1)
+            : diskCached;
+          return { stream: nodeReadableToWebStream(Readable.from(slice)) };
+        }
+
         if (match.sourceType === "shared_url" && match.sourceShareUrl) {
           const root = MegaFile.fromURL(match.sourceShareUrl);
           await root.loadAttributes();
           const target = findNodeInTree(root, match.megaNodeId, match.fileName);
           if (!target || target.directory) {
-            throw new Error("Approved MEGA file could not be located.");
+            throw new Error("Approved archive file could not be located.");
+          }
+          if (!range && match.fileSize > 0 && match.fileSize <= MAX_IN_MEMORY_ASSET_BYTES) {
+            const fullBuf = await target.downloadBuffer({});
+            assetBufferCache.set(cacheKey, {
+              data: fullBuf,
+              expiresAt: Date.now() + cfg.ttlMinutes * 60 * 1000,
+            });
+            await writeApprovedAssetDiskCache(cacheKey, fullBuf);
+            return { stream: nodeReadableToWebStream(Readable.from(fullBuf)) };
           }
           const readable = target.download(range ? { start: range.start, end: range.end } : {});
           return { stream: nodeReadableToWebStream(readable) };
         }
 
         if (match.sourceType === "approved_account_folder" && match.sourceFolderName) {
-          const storage = await openReadOnlyAccountStorage();
+          if (!cfg.email || !cfg.password) {
+            throw new Error("Document storage credentials unavailable.");
+          }
+          const storage = await getSharedCareerStorage(cfg);
           const folder = (storage.root.children ?? []).find(
             (c) =>
               c.directory &&
@@ -564,23 +573,26 @@ export async function resolveApprovedFileForStreaming(
                 match.sourceFolderName!.toLowerCase()
           );
           if (!folder) {
-            await storage.close().catch(() => {});
-            throw new Error("Approved MEGA folder not found.");
+            throw new Error("Approved archive folder not found.");
           }
           const target = findNodeInTree(folder, match.megaNodeId, match.fileName);
           if (!target || target.directory) {
-            await storage.close().catch(() => {});
-            throw new Error("Approved MEGA file not found.");
+            throw new Error("Approved archive file not found.");
+          }
+          if (!range && match.fileSize > 0 && match.fileSize <= MAX_IN_MEMORY_ASSET_BYTES) {
+            const fullBuf = await target.downloadBuffer({});
+            assetBufferCache.set(cacheKey, {
+              data: fullBuf,
+              expiresAt: Date.now() + cfg.ttlMinutes * 60 * 1000,
+            });
+            await writeApprovedAssetDiskCache(cacheKey, fullBuf);
+            return { stream: nodeReadableToWebStream(Readable.from(fullBuf)) };
           }
           const readable = target.download(range ? { start: range.start, end: range.end } : {});
-          return {
-            stream: nodeReadableToWebStream(readable, () => {
-              void storage.close().catch(() => {});
-            }),
-          };
+          return { stream: nodeReadableToWebStream(readable) };
         }
 
-        throw new Error("Unsupported MEGA file source.");
+        throw new Error("Unsupported document source.");
       },
     };
   }
@@ -649,7 +661,11 @@ export async function resolveApprovedFileForStreaming(
       }
 
       if (source.source_type === "approved_account_folder" && source.folder_name) {
-        const storage = await openReadOnlyAccountStorage();
+        const cfg = getEnvMegaConfig();
+        if (!cfg.email || !cfg.password) {
+          throw new Error("Document storage credentials unavailable.");
+        }
+        const storage = await getSharedCareerStorage(cfg);
         const folder = (storage.root.children ?? []).find(
           (c) =>
             c.directory &&
@@ -657,19 +673,44 @@ export async function resolveApprovedFileForStreaming(
               source.folder_name!.trim().toLowerCase()
         );
         if (!folder) {
-          await storage.close().catch(() => {});
-          throw new Error("Approved MEGA folder not found.");
+          throw new Error("Approved archive folder not found.");
         }
         const target = findNodeInTree(folder, item.mega_node_id, item.file_name);
         if (!target || target.directory) {
-          await storage.close().catch(() => {});
-          throw new Error("Approved MEGA file not found.");
+          throw new Error("Approved archive file not found.");
+        }
+        const cacheKey = item.mega_node_id || makeExternalKey(item.id);
+        const diskMaxAgeMs = Math.max(cfg.ttlMinutes, 24 * 60) * 60 * 1000;
+        const memCached = assetBufferCache.get(cacheKey);
+        if (memCached && memCached.expiresAt > Date.now()) {
+          const slice = range
+            ? memCached.data.subarray(range.start, range.end + 1)
+            : memCached.data;
+          return { stream: nodeReadableToWebStream(Readable.from(slice)) };
+        }
+        const diskCached = await readApprovedAssetDiskCache(cacheKey, diskMaxAgeMs);
+        if (diskCached && diskCached.length > 0) {
+          assetBufferCache.set(cacheKey, {
+            data: diskCached,
+            expiresAt: Date.now() + cfg.ttlMinutes * 60 * 1000,
+          });
+          const slice = range
+            ? diskCached.subarray(range.start, range.end + 1)
+            : diskCached;
+          return { stream: nodeReadableToWebStream(Readable.from(slice)) };
+        }
+        if (!range && Number(item.file_size) > 0 && Number(item.file_size) <= MAX_IN_MEMORY_ASSET_BYTES) {
+          const fullBuf = await target.downloadBuffer({});
+          assetBufferCache.set(cacheKey, {
+            data: fullBuf,
+            expiresAt: Date.now() + cfg.ttlMinutes * 60 * 1000,
+          });
+          await writeApprovedAssetDiskCache(cacheKey, fullBuf);
+          return { stream: nodeReadableToWebStream(Readable.from(fullBuf)) };
         }
         const readable = target.download(range ? { start: range.start, end: range.end } : {});
         return {
-          stream: nodeReadableToWebStream(readable, () => {
-            void storage.close().catch(() => {});
-          }),
+          stream: nodeReadableToWebStream(readable),
         };
       }
 
@@ -753,39 +794,47 @@ async function getSharedCareerStorage(cfg: EnvMegaConfig): Promise<MegaStorage> 
   return promise;
 }
 
-function getCareerDiskCacheDir(): string {
+function getCareerDiskCacheDirs(): string[] {
   const baseDir =
     process.env.PORTFOLIO_LOCAL_DATA_DIR?.trim() ||
-    path.join(process.cwd(), ".portfolio-data");
-  return path.join(baseDir, "mega-cache");
+    path.join(/*turbopackIgnore: true*/ process.cwd(), ".portfolio-data");
+  return [
+    path.join(/*turbopackIgnore: true*/ baseDir, "mega-cache"),
+    path.join(/*turbopackIgnore: true*/ os.tmpdir(), "nexus-mega-cache"),
+  ];
 }
 
 async function readApprovedAssetDiskCache(
   nodeId: string,
   maxAgeMs: number
 ): Promise<Buffer | null> {
-  if (!/^[A-Za-z0-9_-]{4,32}$/.test(nodeId)) return null;
-  try {
-    const filePath = path.join(getCareerDiskCacheDir(), `${nodeId}.bin`);
-    const stat = await fs.stat(filePath);
-    if (Date.now() - stat.mtimeMs > maxAgeMs) return null;
-    return await fs.readFile(filePath);
-  } catch {
-    return null;
+  if (!/^[A-Za-z0-9_-]{4,64}$/.test(nodeId)) return null;
+  for (const dir of getCareerDiskCacheDirs()) {
+    try {
+      const filePath = path.join(/*turbopackIgnore: true*/ dir, `${nodeId}.bin`);
+      const stat = await fs.stat(/*turbopackIgnore: true*/ filePath);
+      if (Date.now() - stat.mtimeMs > maxAgeMs) continue;
+      return await fs.readFile(/*turbopackIgnore: true*/ filePath);
+    } catch {
+      // Try next cache directory
+    }
   }
+  return null;
 }
 
 async function writeApprovedAssetDiskCache(
   nodeId: string,
   data: Buffer
 ): Promise<void> {
-  if (!/^[A-Za-z0-9_-]{4,32}$/.test(nodeId)) return;
-  try {
-    const dir = getCareerDiskCacheDir();
-    await fs.mkdir(dir, { recursive: true });
-    await fs.writeFile(path.join(dir, `${nodeId}.bin`), data);
-  } catch {
-    // Non-fatal on read-only serverless filesystems
+  if (!/^[A-Za-z0-9_-]{4,64}$/.test(nodeId)) return;
+  for (const dir of getCareerDiskCacheDirs()) {
+    try {
+      await fs.mkdir(/*turbopackIgnore: true*/ dir, { recursive: true });
+      await fs.writeFile(/*turbopackIgnore: true*/ path.join(dir, `${nodeId}.bin`), data);
+      return;
+    } catch {
+      // Fall back to os.tmpdir() on read-only serverless filesystems
+    }
   }
 }
 

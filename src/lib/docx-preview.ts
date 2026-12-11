@@ -31,15 +31,21 @@ function decodeXmlEntities(raw: string): string {
     .replace(/&apos;/g, "'");
 }
 
+export interface ZipTextEntry {
+  name: string;
+  text: string;
+}
+
 /**
- * Extracts a single UTF-8 XML entry from a ZIP archive using the Central Directory
+ * Extracts matching UTF-8 text entries from a ZIP archive via its Central Directory
  * so streaming local-header data descriptors (bit 3) are always resolved reliably.
  */
-export function extractZipTextEntry(
+export function findZipTextEntries(
   zipBuffer: Buffer,
-  targetEntryPath: string
-): string | null {
-  if (zipBuffer.length < 22) return null;
+  predicate: (entryName: string) => boolean,
+  maxEntryBytes: number = MAX_XML_ENTRY_BYTES
+): ZipTextEntry[] {
+  if (zipBuffer.length < 22) return [];
 
   // Locate End of Central Directory (max comment size is 65535 bytes)
   const searchStart = Math.max(0, zipBuffer.length - 65557);
@@ -50,12 +56,13 @@ export function extractZipTextEntry(
       break;
     }
   }
-  if (eocdOffset === -1) return null;
+  if (eocdOffset === -1) return [];
 
   const cdEntryCount = zipBuffer.readUInt16LE(eocdOffset + 10);
   const cdOffset = zipBuffer.readUInt32LE(eocdOffset + 16);
-  if (cdOffset + 4 > zipBuffer.length) return null;
+  if (cdOffset + 4 > zipBuffer.length) return [];
 
+  const results: ZipTextEntry[] = [];
   let cursor = cdOffset;
   for (let i = 0; i < cdEntryCount && cursor + 46 <= zipBuffer.length; i++) {
     if (zipBuffer.readUInt32LE(cursor) !== ZIP_CD_SIG) break;
@@ -74,31 +81,48 @@ export function extractZipTextEntry(
       .toString("utf8");
     cursor = nameStart + nameLen + extraLen + commentLen;
 
-    if (entryName !== targetEntryPath) continue;
-    if (uncompSize > MAX_XML_ENTRY_BYTES || compSize > MAX_XML_ENTRY_BYTES) {
-      throw new Error("DOCX XML entry exceeds safety limit.");
+    if (!predicate(entryName)) continue;
+    if (uncompSize > maxEntryBytes || compSize > maxEntryBytes) {
+      throw new Error("ZIP text entry exceeds safety limit.");
     }
-    if (localHeaderOffset + 30 > zipBuffer.length) return null;
-    if (zipBuffer.readUInt32LE(localHeaderOffset) !== ZIP_LH_SIG) return null;
+    if (localHeaderOffset + 30 > zipBuffer.length) continue;
+    if (zipBuffer.readUInt32LE(localHeaderOffset) !== ZIP_LH_SIG) continue;
 
     const lhNameLen = zipBuffer.readUInt16LE(localHeaderOffset + 26);
     const lhExtraLen = zipBuffer.readUInt16LE(localHeaderOffset + 28);
     const dataStart = localHeaderOffset + 30 + lhNameLen + lhExtraLen;
     const dataEnd = dataStart + compSize;
-    if (dataEnd > zipBuffer.length) return null;
+    if (dataEnd > zipBuffer.length) continue;
 
     const compressed = zipBuffer.subarray(dataStart, dataEnd);
     const raw =
       compMethod === 0
         ? compressed
         : compMethod === 8
-          ? zlib.inflateRawSync(compressed, { maxOutputLength: MAX_XML_ENTRY_BYTES })
+          ? zlib.inflateRawSync(compressed, { maxOutputLength: maxEntryBytes })
           : null;
 
-    return raw ? raw.toString("utf8") : null;
+    if (raw) {
+      results.push({ name: entryName, text: raw.toString("utf8") });
+    }
   }
 
-  return null;
+  return results;
+}
+
+/**
+ * Extracts a single UTF-8 XML entry from a ZIP archive using the Central Directory
+ * so streaming local-header data descriptors (bit 3) are always resolved reliably.
+ */
+export function extractZipTextEntry(
+  zipBuffer: Buffer,
+  targetEntryPath: string
+): string | null {
+  const matches = findZipTextEntries(
+    zipBuffer,
+    (entryName) => entryName === targetEntryPath
+  );
+  return matches[0]?.text ?? null;
 }
 
 function isSectionHeading(text: string): boolean {

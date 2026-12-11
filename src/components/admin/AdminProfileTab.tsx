@@ -219,7 +219,7 @@ export function AdminProfileTab({ profile }: AdminProfileTabProps) {
                   secondary_location: e.target.value || null,
                 })
               }
-              placeholder="Tirupattur, Tamil Nadu, India"
+              placeholder="Bengaluru, Karnataka, India, 560100"
               className="mt-1 w-full rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3 py-2 text-sm text-[#F4F7FB]"
             />
           </div>
@@ -233,6 +233,37 @@ export function AdminProfileTab({ profile }: AdminProfileTabProps) {
               onChange={(e) =>
                 setForm({ ...form, linkedin_url: e.target.value || null })
               }
+              className="mt-1 w-full rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3 py-2 text-sm text-[#F4F7FB]"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#F4F7FB]">
+              Instagram Username
+            </label>
+            <input
+              type="text"
+              value={form.instagram_username ?? ""}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  instagram_username: e.target.value || null,
+                })
+              }
+              placeholder="@your_handle"
+              className="mt-1 w-full rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3 py-2 text-sm text-[#F4F7FB]"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-medium text-[#F4F7FB]">
+              Instagram Profile URL (Configurable — leave empty until ready)
+            </label>
+            <input
+              type="url"
+              value={form.instagram_url ?? ""}
+              onChange={(e) =>
+                setForm({ ...form, instagram_url: e.target.value || null })
+              }
+              placeholder="https://instagram.com/your_handle"
               className="mt-1 w-full rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-3 py-2 text-sm text-[#F4F7FB]"
             />
           </div>

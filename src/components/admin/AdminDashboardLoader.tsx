@@ -1,10 +1,10 @@
 import { AdminDashboardShell } from "@/components/admin/AdminDashboardShell";
 import { SEED_PORTFOLIO_DATA } from "@/data/seed-portfolio";
-import { requireAdminSession } from "@/lib/auth/admin";
+import {
+  requireAdminSession,
+  resolveAdminSupabaseClient,
+} from "@/lib/auth/admin";
 import { readLocalStore } from "@/lib/local-portfolio-store";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { createServiceSupabaseClient } from "@/lib/supabase/service";
 import type {
   CertificationRecord,
   ContactMessageRecord,
@@ -22,12 +22,7 @@ import type {
 
 export async function AdminDashboardLoader() {
   const session = await requireAdminSession();
-
-  const supabase =
-    session.authMethod === "firebase"
-      ? (createServiceSupabaseClient() ??
-        (isSupabaseConfigured() ? await createServerSupabaseClient() : null))
-      : await createServerSupabaseClient();
+  const supabase = await resolveAdminSupabaseClient(session.authMethod);
 
   if (!supabase) {
     const localState = await readLocalStore();

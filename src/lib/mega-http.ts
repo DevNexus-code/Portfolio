@@ -89,7 +89,7 @@ export async function serveApprovedMegaFileResponse(
     "Content-Security-Policy": isPdf
       ? "frame-ancestors 'self'"
       : "sandbox; frame-ancestors 'self'",
-    "Cache-Control": "public, max-age=300",
+    "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
   };
 
   if (parsedRange) {

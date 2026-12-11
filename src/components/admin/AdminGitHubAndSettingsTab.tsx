@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { RefreshCw, Save, Trash2 } from "lucide-react";
+import { useEffect, useState, useTransition } from "react";
+import { Mail, RefreshCw, Save, Trash2 } from "lucide-react";
 import {
   deleteContactMessageAction,
   updateContactMessageStatusAction,
@@ -42,6 +42,30 @@ export function AdminGitHubAndSettingsTab({
   );
   const [ghVerified, setGhVerified] = useState(profile.github_verified);
   const [syncing, setSyncing] = useState(false);
+
+  // Email notification status & test trigger state
+  const [mailConfig, setMailConfig] = useState<{
+    configured: boolean;
+    providers: string[];
+    recipientEmail: string;
+  } | null>(null);
+  const [testingEmail, setTestingEmail] = useState(false);
+
+  useEffect(() => {
+    if (mode !== "messages") return;
+    let active = true;
+    fetch("/api/admin/contact/test-email")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data && typeof data.recipientEmail === "string") {
+          setMailConfig(data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [mode]);
 
   // SEO & Settings state
   const [settingsForm, setSettingsForm] =
@@ -155,16 +179,69 @@ export function AdminGitHubAndSettingsTab({
   }
 
   if (mode === "messages") {
+    const handleSendTestEmail = async () => {
+      setTestingEmail(true);
+      setStatus(null);
+      try {
+        const res = await fetch("/api/admin/contact/test-email", {
+          method: "POST",
+        });
+        const json = await res.json();
+        setStatus({
+          ok: res.ok,
+          text: json.message || json.error || "Test email completed.",
+        });
+      } catch {
+        setStatus({ ok: false, text: "Network error testing email delivery." });
+      } finally {
+        setTestingEmail(false);
+      }
+    };
+
     return (
       <div className="space-y-4">
-        <div>
-          <h2 className="font-display text-lg font-bold text-[#F4F7FB]">
-            Contact Inbox ({messages.length})
-          </h2>
-          <p className="text-xs text-[#9AA7B8]">
-            Messages submitted via the public Contact form. Protected by RLS.
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-bold text-[#F4F7FB]">
+              Contact Inbox ({messages.length})
+            </h2>
+            <p className="text-xs text-[#9AA7B8]">
+              Messages submitted via the public Contact form.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={testingEmail}
+            onClick={handleSendTestEmail}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#39DDF5]/35 bg-[#39DDF5]/10 px-3 py-1.5 text-xs font-semibold text-[#39DDF5] hover:bg-[#39DDF5]/20 disabled:opacity-60"
+          >
+            <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{testingEmail ? "Sending Test..." : "Send Test Email"}</span>
+          </button>
         </div>
+
+        {mailConfig && (
+          <div
+            className={`rounded-xl border px-4 py-3 text-xs ${
+              mailConfig.configured
+                ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-200"
+                : "border-amber-400/30 bg-amber-500/10 text-amber-200"
+            }`}
+          >
+            {mailConfig.configured ? (
+              <span>
+                Direct email delivery active &rarr;{" "}
+                <strong>{mailConfig.recipientEmail}</strong>
+              </span>
+            ) : (
+              <span>
+                Email forwarding needs server mail configuration in{" "}
+                <code>.env.local</code> to receive alerts at{" "}
+                <strong>{mailConfig.recipientEmail}</strong>.
+              </span>
+            )}
+          </div>
+        )}
 
         {status && (
           <div className="rounded-lg border border-[#39DDF5]/30 bg-[#101622] px-4 py-2.5 text-xs text-[#F4F7FB]">

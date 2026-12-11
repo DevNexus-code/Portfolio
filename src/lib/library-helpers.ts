@@ -196,3 +196,58 @@ export function formatFileSize(bytes: number): string {
   const formatted = value >= 10 || exponent === 0 ? value.toFixed(0) : value.toFixed(1);
   return `${formatted} ${units[exponent]}`;
 }
+
+const KNOWN_FILE_EXTENSION_RE =
+  /\.(pdf|jpe?g|png|webp|gif|avif|svg|bmp|docx?|xlsx?|pptx?|rtf|odt|txt|md|csv|json|zip|tar|gz|7z|rar|mp4|webm|mov|m4v|mkv|mp3|wav|ogg|m4a|py|[jt]sx?|html|css|sql|ya?ml)$/i;
+
+const BRACKETED_FORMAT_TAG_RE =
+  /\s*[\(\[]\s*(?:pdf|jpe?g|png|webp|gif|avif|docx?|xlsx?|pptx?|image|document|file)\s*[\)\]]/gi;
+
+const TRAILING_FORMAT_WORD_RE =
+  /(?:\s*[-–—:|/]?\s*\b(?:pdf|jpe?g|png|webp|gif|avif|bmp|docx?|xlsx?|pptx?|rtf|odt|image|document|file)\b\s*)+$/i;
+
+/**
+ * Normalizes filenames and document labels for public portfolio presentation:
+ * strips file extensions and trailing/bracketed technical words such as PDF, JPG,
+ * PNG, DOC, DOCX, Document, or Image without mutating stored source filenames.
+ */
+export function cleanDocumentTitle(
+  rawName: string | null | undefined,
+  fallback = "Untitled"
+): string {
+  if (!rawName) return fallback;
+
+  let value = rawName.trim();
+  if (!value) return fallback;
+
+  // Strip directory prefixes only when input actually looks like a file path,
+  // avoiding truncation of legitimate display titles containing "/" like "(60 Days / 120 Hours)" or "WL/INT/AGR/2026".
+  const looksLikeFilePath =
+    KNOWN_FILE_EXTENSION_RE.test(value) &&
+    !value.includes(" / ") &&
+    !/\([^)]*\/[^)]*\)/.test(value);
+  if (looksLikeFilePath) {
+    value = value.split(/[\\/]/).pop() ?? value;
+  }
+
+  while (KNOWN_FILE_EXTENSION_RE.test(value)) {
+    value = value.replace(KNOWN_FILE_EXTENSION_RE, "");
+  }
+
+  value = value
+    .replace(/_/g, " ")
+    .replace(BRACKETED_FORMAT_TAG_RE, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  // Strip redundant format labels only when trailing (e.g. "Google Resume Document" -> "Google Resume"),
+  // preserving legitimate mid-title phrasing like "MongoDB and the Document Model".
+  let prev = "";
+  while (value && value !== prev) {
+    prev = value;
+    value = value.replace(TRAILING_FORMAT_WORD_RE, "").trim();
+    value = value.replace(/[-–—:|/]+$/, "").trim();
+  }
+
+  return value || fallback;
+}

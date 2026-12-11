@@ -1,15 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowLeft,
-  ExternalLink,
-  FileText,
+  Award,
   Loader2,
+  Maximize2,
+  Minimize2,
+  RotateCcw,
   RotateCw,
   X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
+import { cleanDocumentTitle } from "@/lib/library-helpers";
+import { getOrFetchDocumentBlob } from "@/lib/pdf-preview-cache";
+import { PdfAsImagesViewer } from "./PdfAsImagesViewer";
 
 export interface MegaModalDocument {
   title: string;
@@ -17,6 +24,7 @@ export interface MegaModalDocument {
   nodeId: string;
   fileName: string;
   previewKind: "image" | "pdf" | "none";
+  staticImageUrl?: string | null;
   credentialId?: string | null;
   dateLabel?: string | null;
 }
@@ -28,9 +36,12 @@ interface MegaDocumentModalProps {
 
 interface PreviewFetchState {
   key: string;
+  blob: Blob | null;
   blobUrl: string | null;
   error: string | null;
 }
+
+const IMAGE_ZOOM_STEPS = [75, 100, 125, 150, 200];
 
 export function MegaDocumentModal({ doc, onClose }: MegaDocumentModalProps) {
   if (!doc) return null;
@@ -46,11 +57,16 @@ function MegaDocumentModalBody({
   doc: MegaModalDocument;
   onClose: () => void;
 }) {
+  const modalBoxRef = useRef<HTMLDivElement | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [previewState, setPreviewState] = useState<PreviewFetchState | null>(
     null
   );
-  const currentKey = `${doc.nodeId}:${doc.previewKind}:${attempt}`;
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [imgZoom, setImgZoom] = useState(100);
+  const currentKey = `${doc.nodeId}:${doc.previewKind}:${doc.staticImageUrl ?? ""}:${attempt}`;
+
+  const cleanTitle = cleanDocumentTitle(doc.title, cleanDocumentTitle(doc.fileName, "Credential"));
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -61,34 +77,54 @@ function MegaDocumentModalBody({
   }, [onClose]);
 
   useEffect(() => {
-    if (doc.previewKind === "none") return;
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
+
+  const handleToggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement && modalBoxRef.current?.requestFullscreen) {
+        await modalBoxRef.current.requestFullscreen();
+        setIsFullscreen(true);
+        return;
+      }
+      if (document.fullscreenElement && document.exitFullscreen) {
+        await document.exitFullscreen();
+        setIsFullscreen(false);
+        return;
+      }
+    } catch {
+      // Fallback to viewport-filling CSS fullscreen when native Fullscreen API is unavailable
+    }
+    setIsFullscreen((v) => !v);
+  };
+
+  useEffect(() => {
+    if (doc.previewKind === "none" || doc.staticImageUrl) return;
 
     const controller = new AbortController();
     let objectUrl: string | null = null;
     const previewUrl = `/api/mega-asset?nodeId=${encodeURIComponent(doc.nodeId)}&mode=preview`;
 
-    fetch(previewUrl, { signal: controller.signal })
-      .then(async (res) => {
-        if (!res.ok) {
-          const msg = await res.text().catch(() => "");
-          throw new Error(msg.trim() || `Unable to load preview (${res.status}).`);
-        }
-        return await res.blob();
-      })
+    getOrFetchDocumentBlob(previewUrl, controller.signal)
       .then((blob) => {
         if (controller.signal.aborted) return;
         objectUrl = URL.createObjectURL(blob);
-        setPreviewState({ key: currentKey, blobUrl: objectUrl, error: null });
+        setPreviewState({ key: currentKey, blob, blobUrl: objectUrl, error: null });
       })
       .catch((err) => {
         if (controller.signal.aborted) return;
         setPreviewState({
           key: currentKey,
+          blob: null,
           blobUrl: null,
           error:
             err instanceof Error
               ? err.message
-              : "Unable to retrieve document right now.",
+              : "Unable to retrieve credential right now.",
         });
       });
 
@@ -98,18 +134,27 @@ function MegaDocumentModalBody({
         URL.revokeObjectURL(objectUrl);
       }
     };
-  }, [doc.nodeId, doc.previewKind, currentKey]);
+  }, [doc.nodeId, doc.previewKind, doc.staticImageUrl, currentKey]);
 
   const activeResult = previewState?.key === currentKey ? previewState : null;
-  const loading = doc.previewKind !== "none" && activeResult === null;
-  const blobUrl = activeResult?.blobUrl ?? null;
+  const loading =
+    doc.previewKind !== "none" && !doc.staticImageUrl && activeResult === null;
+  const blob = activeResult?.blob ?? null;
+  const resolvedImageSrc = doc.staticImageUrl || activeResult?.blobUrl || null;
   const error = activeResult?.error ?? null;
 
-  const previewUrl = `/api/mega-asset?nodeId=${encodeURIComponent(doc.nodeId)}&mode=preview`;
+  const stepImgZoom = (delta: number) => {
+    const idx = IMAGE_ZOOM_STEPS.indexOf(imgZoom);
+    const cur = idx >= 0 ? idx : 1;
+    const next = Math.max(0, Math.min(IMAGE_ZOOM_STEPS.length - 1, cur + delta));
+    setImgZoom(IMAGE_ZOOM_STEPS[next]);
+  };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-2.5 backdrop-blur-sm sm:p-5"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm ${
+        isFullscreen ? "p-0" : "p-2.5 sm:p-5"
+      }`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="mega-doc-modal-title"
@@ -117,14 +162,21 @@ function MegaDocumentModalBody({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="nexus-card flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#94B3D6]/25">
+      <div
+        ref={modalBoxRef}
+        className={`nexus-card flex flex-col overflow-hidden border border-[#94B3D6]/25 ${
+          isFullscreen
+            ? "h-[100dvh] w-screen max-w-none rounded-none"
+            : "max-h-[92dvh] w-full max-w-5xl rounded-2xl"
+        }`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#94B3D6]/15 bg-[#0B101B] px-3.5 py-3 sm:gap-3 sm:px-6 sm:py-3.5">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#94B3D6]/25 bg-[#101622] px-2.5 py-1 text-xs font-medium text-[#F4F7FB] transition-colors hover:border-[#39DDF5]/50 hover:text-[#39DDF5]"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#94B3D6]/25 bg-[#101622] px-2.5 py-1 text-xs font-medium text-[#F4F7FB] transition-colors hover:border-[#39DDF5]/50 hover:text-[#39DDF5] cursor-pointer"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Back</span>
@@ -145,30 +197,39 @@ function MegaDocumentModalBody({
               id="mega-doc-modal-title"
               className="mt-2 truncate font-display text-base font-bold text-[#F4F7FB] sm:text-lg"
             >
-              {doc.title}
+              {cleanTitle}
             </h3>
-            <p className="mt-0.5 truncate font-mono-tech text-[11px] text-[#9AA7B8]">
-              {doc.fileName}
-              {doc.credentialId ? ` · ID: ${doc.credentialId}` : ""}
-            </p>
+            {doc.credentialId && (
+              <p className="mt-0.5 truncate font-mono-tech text-[11px] text-[#9AA7B8]">
+                Credential ID: {doc.credentialId}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <a
-              href={previewUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#94B3D6]/25 bg-[#101622] px-3 py-2 text-xs font-semibold text-[#F4F7FB] transition-colors hover:border-[#9270FF]/55"
-            >
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Open Tab</span>
-            </a>
+            {(doc.previewKind === "image" || Boolean(doc.staticImageUrl)) && (
+              <button
+                type="button"
+                onClick={handleToggleFullscreen}
+                aria-label={isFullscreen ? "Exit full screen" : "Full screen view"}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#39DDF5]/35 bg-[#39DDF5]/10 px-2.5 text-xs font-medium text-[#39DDF5] transition-colors hover:bg-[#39DDF5]/20 cursor-pointer"
+              >
+                {isFullscreen ? (
+                  <Minimize2 className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Maximize2 className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span className="hidden sm:inline">
+                  {isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                </span>
+              </button>
+            )}
 
             <button
               type="button"
               onClick={onClose}
               aria-label="Close viewer"
-              className="rounded-lg border border-[#94B3D6]/25 bg-[#101622] p-2 text-[#9AA7B8] transition-colors hover:border-[#39DDF5]/45 hover:text-[#F4F7FB]"
+              className="rounded-lg border border-[#94B3D6]/25 bg-[#101622] p-2 text-[#9AA7B8] transition-colors hover:border-[#39DDF5]/45 hover:text-[#F4F7FB] cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -176,24 +237,24 @@ function MegaDocumentModalBody({
         </div>
 
         <div className="relative flex-1 overflow-auto bg-[#080B12] p-3 sm:p-5">
-          {doc.previewKind === "none" ? (
+          {doc.previewKind === "none" && !doc.staticImageUrl ? (
             <div className="flex min-h-[260px] flex-col items-center justify-center rounded-lg border border-[#94B3D6]/15 bg-[#0B101B] p-8 text-center">
-              <FileText className="h-10 w-10 text-[#39DDF5]" aria-hidden="true" />
+              <Award className="h-10 w-10 text-[#39DDF5]" aria-hidden="true" />
               <p className="mt-3 font-display text-sm font-semibold text-[#F4F7FB]">
-                Inline preview unavailable for this file type
+                Preview unavailable right now
               </p>
               <p className="mt-1 text-xs text-[#9AA7B8]">
-                Direct inline viewing is not supported for {doc.fileName}.
+                Unable to render an inline preview for {cleanTitle}.
               </p>
             </div>
           ) : loading ? (
             <div className="flex min-h-[340px] flex-col items-center justify-center gap-3 rounded-lg border border-[#94B3D6]/15 bg-[#0B101B] p-8 text-center">
               <Loader2 className="h-7 w-7 animate-spin text-[#39DDF5]" aria-hidden="true" />
               <p className="font-mono-tech text-xs text-[#9AA7B8]">
-                Loading document preview ({doc.fileName})...
+                Loading {cleanTitle}...
               </p>
             </div>
-          ) : error || !blobUrl ? (
+          ) : error || (!resolvedImageSrc && !blob) ? (
             <div className="flex min-h-[320px] flex-col items-center justify-center gap-4 rounded-lg border border-[#94B3D6]/15 bg-[#0B101B] p-8 text-center">
               <AlertCircle className="h-8 w-8 text-amber-400" aria-hidden="true" />
               <div>
@@ -201,73 +262,85 @@ function MegaDocumentModalBody({
                   Preview could not load right now
                 </p>
                 <p className="mt-1 text-xs text-[#9AA7B8]">
-                  {error || "Please retry loading the document preview."}
+                  {error || "Please retry loading the preview."}
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => setAttempt((n) => n + 1)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#39DDF5]/40 bg-[#39DDF5]/10 px-3.5 py-2 text-xs font-semibold text-[#39DDF5] hover:bg-[#39DDF5]/20"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#39DDF5]/40 bg-[#39DDF5]/10 px-3.5 py-2 text-xs font-semibold text-[#39DDF5] hover:bg-[#39DDF5]/20 cursor-pointer"
                 >
                   <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Retry Preview</span>
                 </button>
-                <a
-                  href={previewUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#39DDF5] px-3.5 py-2 text-xs font-semibold text-[#080B12] hover:bg-[#5ce5f8]"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Open in New Tab</span>
-                </a>
               </div>
             </div>
-          ) : doc.previewKind === "image" ? (
-            <div className="flex min-h-[320px] items-center justify-center rounded-lg border border-[#94B3D6]/15 bg-[#0B101B] p-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={blobUrl}
-                alt={doc.title}
-                className="max-h-[70vh] w-auto max-w-full rounded object-contain"
-              />
-            </div>
-          ) : (
+          ) : doc.previewKind === "image" || Boolean(doc.staticImageUrl) ? (
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#39DDF5]/25 bg-[#101622] px-3 py-2.5 text-xs text-[#9AA7B8] sm:hidden">
-                <span>Tap below if your mobile browser opens PDFs in a tab:</span>
-                <a
-                  href={previewUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-md border border-[#39DDF5]/40 bg-[#39DDF5]/12 px-2.5 py-1 font-semibold text-[#39DDF5]"
+              <div className="flex items-center justify-end gap-1.5 rounded-xl border border-[#94B3D6]/15 bg-[#0B101B] px-3 py-2">
+                <button
+                  type="button"
+                  onClick={() => stepImgZoom(-1)}
+                  disabled={imgZoom <= IMAGE_ZOOM_STEPS[0]}
+                  aria-label="Zoom out"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#94B3D6]/20 bg-[#101622] text-[#F4F7FB] hover:border-[#39DDF5]/50 disabled:opacity-40 cursor-pointer"
                 >
-                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                  <span>Open PDF</span>
-                </a>
+                  <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+                <span className="min-w-[46px] text-center font-mono-tech text-xs text-[#39DDF5]">
+                  {imgZoom}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() => stepImgZoom(1)}
+                  disabled={imgZoom >= IMAGE_ZOOM_STEPS[IMAGE_ZOOM_STEPS.length - 1]}
+                  aria-label="Zoom in"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#94B3D6]/20 bg-[#101622] text-[#F4F7FB] hover:border-[#39DDF5]/50 disabled:opacity-40 cursor-pointer"
+                >
+                  <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+                {imgZoom !== 100 && (
+                  <button
+                    type="button"
+                    onClick={() => setImgZoom(100)}
+                    aria-label="Reset zoom"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#94B3D6]/20 bg-[#101622] px-2 text-[11px] text-[#9AA7B8] hover:text-[#F4F7FB] cursor-pointer"
+                  >
+                    <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                )}
               </div>
-              <div className="h-[58dvh] min-h-[300px] w-full overflow-hidden rounded-lg border border-[#94B3D6]/15 bg-[#101622] sm:h-[64vh] sm:min-h-[340px]">
-                <iframe
-                  src={blobUrl}
-                  title={doc.title}
-                  className="h-full w-full border-0"
+
+              <div className="flex min-h-[320px] items-center justify-center overflow-auto rounded-lg border border-[#94B3D6]/15 bg-[#0B101B] p-2 sm:p-4">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={resolvedImageSrc!}
+                  alt={cleanTitle}
+                  draggable={false}
+                  onContextMenu={(e) => e.preventDefault()}
+                  style={{
+                    width: imgZoom === 100 ? "auto" : `${imgZoom}%`,
+                    maxWidth: imgZoom === 100 ? "100%" : "none",
+                  }}
+                  className={`select-none rounded object-contain transition-all duration-150 ${
+                    imgZoom === 100
+                      ? isFullscreen
+                        ? "max-h-[78dvh]"
+                        : "max-h-[68vh]"
+                      : ""
+                  }`}
                 />
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#94B3D6]/15 bg-[#101622] px-3.5 py-2.5 text-xs text-[#9AA7B8]">
-                <span>
-                  Inline PDF preview loaded ({doc.fileName}).
-                </span>
-                <a
-                  href={previewUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-[#39DDF5] hover:underline"
-                >
-                  Open PDF Tab
-                </a>
-              </div>
             </div>
+          ) : (
+            <PdfAsImagesViewer
+              sourceBlob={blob}
+              title={cleanTitle}
+              onRetry={() => setAttempt((n) => n + 1)}
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={handleToggleFullscreen}
+            />
           )}
         </div>
       </div>

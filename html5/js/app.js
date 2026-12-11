@@ -363,7 +363,7 @@
     if (!libDialog || !libDialogStage) return;
     const apiBase = ((data && data.libraryApiBase) || "").replace(/\/+$/, "");
     if (libDialogTitle) libDialogTitle.textContent = opts.title;
-    if (libDialogMeta) libDialogMeta.textContent = opts.subtitle || "Verified File";
+    if (libDialogMeta) libDialogMeta.textContent = opts.subtitle || "Verified Credential";
     if (libDialogMega) libDialogMega.hidden = true;
     libDialogStage.innerHTML = "";
 
@@ -373,8 +373,7 @@
       p.style.cssText =
         "padding:1.5rem;text-align:center;font-size:0.85rem;color:var(--text-muted);";
       p.textContent =
-        "Document preview requires the portfolio server API (/api/mega-asset). Mapped file: " +
-        opts.fileName;
+        "Preview available when connected to the portfolio server.";
       libDialogStage.appendChild(p);
       if (typeof libDialog.showModal === "function") libDialog.showModal();
       return;
@@ -398,12 +397,59 @@
         "max-height:60vh;max-width:100%;margin-inline:auto;display:block;border-radius:0.5rem;";
       libDialogStage.appendChild(img);
     } else if (opts.previewKind === "pdf") {
-      const iframe = document.createElement("iframe");
-      iframe.src = previewUrl;
-      iframe.title = opts.title;
-      iframe.style.cssText =
-        "width:100%;height:60vh;border:1px solid var(--border-subtle);border-radius:0.5rem;";
-      libDialogStage.appendChild(iframe);
+      const statusMsg = document.createElement("p");
+      statusMsg.style.cssText =
+        "padding:1.5rem;text-align:center;font-size:0.85rem;color:var(--text-muted);";
+      statusMsg.textContent = "Rendering document as images...";
+      libDialogStage.appendChild(statusMsg);
+
+      Promise.all([
+        fetch(previewUrl).then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.arrayBuffer();
+        }),
+        import(apiBase + "/vendor/pdfjs/pdf.mjs"),
+      ])
+        .then(async function (results) {
+          const buffer = results[0];
+          const pdfjsLib = results[1];
+          pdfjsLib.GlobalWorkerOptions.workerSrc =
+            apiBase + "/vendor/pdfjs/pdf.worker.min.mjs";
+          const task = pdfjsLib.getDocument({
+            data: new Uint8Array(buffer),
+            cMapUrl: apiBase + "/vendor/pdfjs/cmaps/",
+            cMapPacked: true,
+            standardFontDataUrl: apiBase + "/vendor/pdfjs/standard_fonts/",
+            iccUrl: apiBase + "/vendor/pdfjs/iccs/",
+            wasmUrl: apiBase + "/vendor/pdfjs/wasm/",
+          });
+          const pdfDoc = await task.promise;
+          statusMsg.remove();
+          for (let pageNo = 1; pageNo <= Math.min(pdfDoc.numPages, 40); pageNo++) {
+            const page = await pdfDoc.getPage(pageNo);
+            const vp = page.getViewport({ scale: 1.8 });
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.floor(vp.width));
+            canvas.height = Math.max(1, Math.floor(vp.height));
+            const ctx = canvas.getContext("2d", { alpha: false });
+            if (!ctx) continue;
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            await page.render({ canvasContext: ctx, canvas: canvas, viewport: vp }).promise;
+            const img = document.createElement("img");
+            img.src = canvas.toDataURL("image/png");
+            img.alt = opts.title + " — Page " + pageNo;
+            img.draggable = false;
+            img.style.cssText =
+              "max-height:70vh;max-width:100%;margin:0 auto 0.75rem;display:block;border-radius:0.5rem;user-select:none;";
+            libDialogStage.appendChild(img);
+            page.cleanup();
+          }
+          await task.destroy().catch(function () {});
+        })
+        .catch(function () {
+          statusMsg.textContent = "Unable to render document images right now.";
+        });
     }
     if (typeof libDialog.showModal === "function") libDialog.showModal();
   }
@@ -818,8 +864,59 @@
           "From: " + name + " <" + email + ">\n\n" + message
         );
 
+      const apiBase = ((data && data.libraryApiBase) || "").replace(/\/+$/, "");
+      if (apiBase) {
+        feedbackEl.classList.add("alert-success");
+        feedbackEl.textContent = "Sending message...";
+        feedbackEl.hidden = false;
+        fetch(apiBase + "/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sender_name: name,
+            sender_email: email,
+            subject: subject,
+            message: message,
+            company_website: "",
+          }),
+        })
+          .then(async function (res) {
+            const json = await res.json().catch(function () {
+              return {};
+            });
+            feedbackEl.textContent = "";
+            feedbackEl.className = "alert-box";
+            if (res.ok && json.emailForwarded) {
+              feedbackEl.classList.add("alert-success");
+              feedbackEl.textContent =
+                json.message || "Message sent directly to email and saved.";
+              contactForm.reset();
+            } else {
+              feedbackEl.classList.add("alert-error");
+              feedbackEl.textContent =
+                (json.error || "Could not auto-send on server. ") + " ";
+              const mailLink = document.createElement("a");
+              mailLink.href = mailto;
+              mailLink.style.cssText = "text-decoration:underline;font-weight:600;";
+              mailLink.textContent = "Open pre-filled email to " + targetEmail;
+              feedbackEl.appendChild(mailLink);
+            }
+          })
+          .catch(function () {
+            feedbackEl.textContent = "";
+            feedbackEl.className = "alert-box alert-success";
+            feedbackEl.textContent = "Server offline — ";
+            const mailLink = document.createElement("a");
+            mailLink.href = mailto;
+            mailLink.style.cssText = "text-decoration:underline;font-weight:600;";
+            mailLink.textContent = "Open pre-filled email to " + targetEmail;
+            feedbackEl.appendChild(mailLink);
+          });
+        return;
+      }
+
       feedbackEl.classList.add("alert-success");
-      feedbackEl.textContent = "Validation passed. ";
+      feedbackEl.textContent = "Ready to send. ";
       const mailLink = document.createElement("a");
       mailLink.href = mailto;
       mailLink.style.cssText = "text-decoration:underline;font-weight:600;";

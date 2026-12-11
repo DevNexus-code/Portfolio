@@ -6,8 +6,16 @@ import { SEED_PORTFOLIO_DATA } from "@/data/seed-portfolio";
 import { APPROVED_MEGA_CAREER_ASSETS, getApprovedMegaCareerAsset } from "@/lib/mega-portfolio-map";
 import { extractZipTextEntry, parseDocxResumeBlocks } from "@/lib/docx-preview";
 import {
+  cleanDocumentTitle,
+} from "@/lib/library-helpers";
+import {
   enrichCertificationsWithSeed,
+  enrichExperiencesWithSeed,
   enrichProjectsWithSeed,
+  getInternshipRelatedDocuments,
+  getInternshipSlug,
+  getRegularCertifications,
+  isPublicSkillAllowed,
 } from "@/lib/portfolio-enrichment";
 import {
   clearGitHubCacheForTests,
@@ -15,10 +23,17 @@ import {
   isValidGitHubUsername,
 } from "@/lib/github";
 import { checkSlidingRateLimit, resetRateLimiterForTests } from "@/lib/rate-limit";
-import { getSiteUrl, isSupabaseConfigured } from "@/lib/supabase/config";
+import {
+  getSiteUrl,
+  getSupabaseAnonKey,
+  getSupabaseDatabaseUrl,
+  getSupabaseServiceRoleKey,
+  isSupabaseConfigured,
+} from "@/lib/supabase/config";
 import {
   contactSubmissionSchema,
   isAllowedHref,
+  profileUpdateSchema,
   sanitizeUploadFilename,
   validateUploadMagicBytes,
 } from "@/lib/validation";
@@ -29,7 +44,9 @@ describe("GOKULPRASANTH S Portfolio Seed & Authenticity Guardrails", () => {
     expect(SEED_PORTFOLIO_DATA.profile.brand_name).toBe("GOKULPRASANTH S");
     expect(SEED_PORTFOLIO_DATA.profile.designation).toBe("FULL STACK DEVELOPER");
     expect(SEED_PORTFOLIO_DATA.profile.hero_headline).toBe("FULL STACK DEVELOPMENT");
-    expect(SEED_PORTFOLIO_DATA.profile.location).toBe("Tirupattur, Tamil Nadu, India");
+    expect(SEED_PORTFOLIO_DATA.profile.location).toBe(
+      "Bengaluru, Karnataka, India, 560100"
+    );
     expect(SEED_PORTFOLIO_DATA.profile.secondary_location).toBeNull();
     expect(SEED_PORTFOLIO_DATA.projects).toHaveLength(6);
     expect(SEED_PORTFOLIO_DATA.certifications).toHaveLength(27);
@@ -358,14 +375,42 @@ describe("Certificate Preview Modal & DB Enrichment", () => {
       path.join(process.cwd(), "src", "components", "ui", "MegaDocumentModal.tsx"),
       "utf8"
     );
-    expect(modalSource).toContain("Loading document preview");
+    expect(modalSource).toContain("Loading {cleanTitle}");
     expect(modalSource).toContain("Retry Preview");
     expect(modalSource).toContain("URL.createObjectURL(blob)");
     expect(modalSource).toContain("URL.revokeObjectURL(objectUrl)");
+    expect(modalSource).toContain("PdfAsImagesViewer");
     expect(modalSource).not.toContain("mode=download");
+    expect(modalSource).not.toContain("<iframe");
+    expect(modalSource).not.toContain("Open PDF");
   });
 
-  it("enriches minimal stored project rows with code, demo, document, and preview URLs", () => {
+  it("renders all PDFs as images instead of browser PDF iframes across viewers", () => {
+    const viewerFiles = [
+      path.join(process.cwd(), "src", "components", "ui", "MegaDocumentModal.tsx"),
+      path.join(process.cwd(), "src", "components", "sections", "LibraryPreviewModal.tsx"),
+      path.join(process.cwd(), "src", "components", "ui", "ResumeActionButton.tsx"),
+    ];
+    for (const file of viewerFiles) {
+      const content = fs.readFileSync(file, "utf8");
+      expect(content).not.toContain("<iframe");
+      expect(content).not.toContain('type="application/pdf"');
+      expect(content).not.toContain("<object");
+      expect(content).toContain("PdfAsImagesViewer");
+    }
+    const html5App = fs.readFileSync(
+      path.join(process.cwd(), "html5", "js", "app.js"),
+      "utf8"
+    );
+    expect(html5App).not.toContain('createElement("iframe")');
+    expect(
+      fs.existsSync(
+        path.join(process.cwd(), "public", "vendor", "pdfjs", "pdf.worker.min.mjs")
+      )
+    ).toBe(true);
+  });
+
+  it("enriches minimal stored project rows with code, demo, document, preview URLs, and screenshots", () => {
     const raw = [
       {
         ...SEED_PORTFOLIO_DATA.projects[0],
@@ -373,6 +418,7 @@ describe("Certificate Preview Modal & DB Enrichment", () => {
         live_demo_url: null,
         document_url: null,
         thumbnail_url: null,
+        images: [],
       },
     ];
     const enriched = enrichProjectsWithSeed(raw);
@@ -380,6 +426,14 @@ describe("Certificate Preview Modal & DB Enrichment", () => {
     expect(enriched[0]?.live_demo_url).toBe("https://edunex-five.vercel.app");
     expect(enriched[0]?.document_url).toBe("https://github.com/DevNexus-code/EDUNEX/tree/main/docs");
     expect(enriched[0]?.thumbnail_url).toBe("/images/projects/edunex-system.svg");
+    expect(enriched[0]?.images).toHaveLength(7);
+    expect(enriched[0]?.images?.[0]?.image_url).toBe(
+      "/images/projects/edunex/01-institutional-dashboard.jpg"
+    );
+    for (const img of enriched[0]?.images ?? []) {
+      const diskPath = path.join(process.cwd(), "public", img.image_url.replace(/^\//, ""));
+      expect(fs.existsSync(diskPath)).toBe(true);
+    }
   });
 
   it("removes non-resume download links from ExperienceSection while preserving Resume downloads", () => {
@@ -399,5 +453,311 @@ describe("Certificate Preview Modal & DB Enrichment", () => {
     expect(expSource).not.toContain("mode=download");
     expect(resumeBtnSource).toContain("download={downloadName}");
     expect(footerSource).toContain("DOWNLOAD RESUME");
+  });
+
+  it("supports Supabase publishable/secret keys and ignores placeholder database URLs", () => {
+    const prevAnon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const prevPub = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    const prevSvc = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const prevSec = process.env.SUPABASE_SECRET_KEY;
+    const prevDb = process.env.DATABASE_URL;
+
+    try {
+      delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test123";
+      expect(getSupabaseAnonKey()).toBe("sb_publishable_test123");
+
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      process.env.SUPABASE_SECRET_KEY = "sb_secret_test123";
+      expect(getSupabaseServiceRoleKey()).toBe("sb_secret_test123");
+
+      process.env.DATABASE_URL =
+        "postgresql://postgres:[YOUR-DATABASE-PASSWORD]@db.example.supabase.co:5432/postgres";
+      expect(getSupabaseDatabaseUrl()).toBeNull();
+
+      process.env.DATABASE_URL =
+        "postgresql://postgres:actualPass@db.example.supabase.co:5432/postgres";
+      expect(getSupabaseDatabaseUrl()).toBe(
+        "postgresql://postgres:actualPass@db.example.supabase.co:5432/postgres"
+      );
+    } finally {
+      if (prevAnon !== undefined) process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = prevAnon;
+      else delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      if (prevPub !== undefined) process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = prevPub;
+      else delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+      if (prevSvc !== undefined) process.env.SUPABASE_SERVICE_ROLE_KEY = prevSvc;
+      else delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+      if (prevSec !== undefined) process.env.SUPABASE_SECRET_KEY = prevSec;
+      else delete process.env.SUPABASE_SECRET_KEY;
+      if (prevDb !== undefined) process.env.DATABASE_URL = prevDb;
+      else delete process.env.DATABASE_URL;
+    }
+  });
+
+  it("shows all requested skill categories including Databases and Cloud while hiding internal service names across public UI and admin UI", () => {
+    const publicSkills = SEED_PORTFOLIO_DATA.skills.filter(isPublicSkillAllowed);
+    const categories = new Set(publicSkills.map((skill) => skill.category));
+    expect(categories).toEqual(
+      new Set([
+        "Programming",
+        "Frontend",
+        "Backend",
+        "Databases",
+        "Cloud and Platforms",
+        "Development",
+      ])
+    );
+
+    const hiddenSkillPattern = /mega\s*cloud|smtp|resend|gmail|cybersecurity/i;
+    for (const skill of publicSkills) {
+      expect(skill.name).not.toMatch(hiddenSkillPattern);
+      expect(skill.category).not.toMatch(/cybersecurity/i);
+    }
+
+    expect(
+      isPublicSkillAllowed({ name: "PostgreSQL", category: "Databases" })
+    ).toBe(true);
+    expect(
+      isPublicSkillAllowed({ name: "Supabase", category: "Cloud and Platforms" })
+    ).toBe(true);
+    expect(
+      isPublicSkillAllowed({ name: "Vercel", category: "Cloud and Platforms" })
+    ).toBe(true);
+    expect(
+      isPublicSkillAllowed({ name: "Prisma ORM", category: "Development" })
+    ).toBe(true);
+    expect(
+      isPublicSkillAllowed({ name: "Role-Based Access Control (RBAC)", category: "Cybersecurity" })
+    ).toBe(false);
+
+    const projectVendorRe =
+      /\b(mysql|mongodb|postgres|postgresql|firebase|firestore|supabase|prisma|vercel|heroku|netlify|railway|smtp|resend|gmail)\b|google\s*sso|cloud\s*functions/i;
+    for (const proj of SEED_PORTFOLIO_DATA.projects) {
+      expect(proj.overview).not.toMatch(projectVendorRe);
+      expect(proj.solution).not.toMatch(projectVendorRe);
+      for (const feat of proj.features) {
+        expect(feat).not.toMatch(projectVendorRe);
+      }
+      for (const tech of proj.tech_stack) {
+        expect(tech).not.toMatch(projectVendorRe);
+      }
+    }
+
+    const uiFilesToCheck = [
+      "src/components/hero/HeroSection.tsx",
+      "src/components/layout/Navbar.tsx",
+      "src/components/layout/Footer.tsx",
+      "src/components/sections/AboutSection.tsx",
+      "src/components/sections/ContactSection.tsx",
+      "src/components/sections/DigitalLibrarySection.tsx",
+      "src/components/sections/LibraryPreviewModal.tsx",
+      "src/components/admin/AdminLoginForm.tsx",
+      "src/components/admin/FirebaseAdminLogin.tsx",
+      "src/components/admin/AdminDashboardShell.tsx",
+      "src/components/admin/AdminDigitalLibraryTab.tsx",
+      "src/components/admin/AdminGitHubAndSettingsTab.tsx",
+      "src/components/admin/AdminLinkedInSyncTab.tsx",
+      "src/app/api/contact/route.ts",
+      "src/app/api/library/route.ts",
+      "src/app/api/library/file/route.ts",
+      "src/app/api/admin/contact/test-email/route.ts",
+      "html5/index.html",
+      "html5/projects/edunex-student-staff-management.html",
+      "html5/projects/ai-budget-utilization-monitoring.html",
+      "html5/projects/google-menswear-ecommerce-pos.html",
+      "html5/projects/jarvis-ecommerce.html",
+    ];
+
+    const leakedUiPattern =
+      /Open in MEGA|MEGA Cloud|SMTP_USER|SMTP_PASS|RESEND_API_KEY|Gmail App Password|PostgreSQL RLS|Supabase Auth|Supabase RLS|Firebase Authentication|Oracle Database|Cloud Functions|Google SSO|MySQL|MongoDB|Firestore|\bPrisma\b|\bVercel\b/i;
+
+    for (const rel of uiFilesToCheck) {
+      const content = fs.readFileSync(path.join(process.cwd(), rel), "utf8");
+      // Ignore HTML/JS mailto/href URLs and only inspect visible text/UI labels for UI leaks cleanly
+      const sanitizedForHrefScan = content
+        .replace(/https?:\/\/[^\s"'<>]+/g, "")
+        .replace(/mailto:[^\s"'<>]+/g, "")
+        .replace(/[a-z0-9._%+-]+@gmail\.com/gi, "");
+      expect(sanitizedForHrefScan, `Unexpected provider leak in ${rel}`).not.toMatch(
+        leakedUiPattern
+      );
+    }
+
+    const heroSource = fs.readFileSync(
+      path.join(process.cwd(), "src/components/hero/HeroSection.tsx"),
+      "utf8"
+    );
+    const hero3DSource = fs.readFileSync(
+      path.join(process.cwd(), "src/components/hero/Hero3DPortrait.tsx"),
+      "utf8"
+    );
+    const cursorSource = fs.readFileSync(
+      path.join(process.cwd(), "src/components/ui/InteractiveCursor.tsx"),
+      "utf8"
+    );
+    expect(heroSource).toContain("Hero3DPortrait");
+    expect(hero3DSource).not.toMatch(/<video|autoPlay|nexus-float-slow/i);
+    expect(hero3DSource).toContain("preserve-3d");
+    expect(hero3DSource).toContain("rotateX");
+    expect(hero3DSource).toContain("rotateY");
+    expect(hero3DSource).toContain("translate3d");
+    expect(hero3DSource).toContain("requestAnimationFrame");
+    expect(hero3DSource).toContain("prefers-reduced-motion");
+    expect(hero3DSource).toContain("/images/hero-portrait-foreground.png");
+    expect(
+      fs.existsSync(
+        path.join(process.cwd(), "public/images/hero-portrait-foreground.png")
+      )
+    ).toBe(true);
+    expect(
+      fs.existsSync(
+        path.join(process.cwd(), "public/images/profile-circle-avatar.jpg")
+      )
+    ).toBe(true);
+    expect(cursorSource).toContain("(hover: hover) and (pointer: fine)");
+    expect(cursorSource).toContain("requestAnimationFrame");
+    expect(heroSource).toContain("Download Resume");
+    expect(heroSource).toContain("Know More");
+    expect(heroSource).toContain("Bengaluru, Karnataka, India, 560100");
+  });
+
+  it("ensures Control Room authentication works reliably across deployed mobile and multi-worker runtimes", () => {
+    const serverAuthSource = fs.readFileSync(
+      path.join(process.cwd(), "src/lib/firebase/server.ts"),
+      "utf8"
+    );
+    const loginSource = fs.readFileSync(
+      path.join(process.cwd(), "src/components/admin/FirebaseAdminLogin.tsx"),
+      "utf8"
+    );
+    const nextConfigSource = fs.readFileSync(
+      path.join(process.cwd(), "next.config.ts"),
+      "utf8"
+    );
+
+    expect(serverAuthSource).not.toContain("process.pid");
+    expect(loginSource).toContain("signInWithRedirect");
+    expect(loginSource).toContain("getRedirectResult");
+    expect(nextConfigSource).toContain("same-origin-allow-popups");
+  });
+
+  it("cleans document titles without mutating filenames, separates internship certs, validates Instagram config, and supports dedicated internship pages", () => {
+    expect(cleanDocumentTitle("Google Resume Document.pdf")).toBe("Google Resume");
+    expect(cleanDocumentTitle("Google Presentation Resume.pdf")).toBe(
+      "Google Presentation Resume"
+    );
+    expect(cleanDocumentTitle("MongoDB and the Document Model.pdf")).toBe(
+      "MongoDB and the Document Model"
+    );
+    expect(cleanDocumentTitle("Basics of Python.jpg")).toBe("Basics of Python");
+    expect(cleanDocumentTitle("Wartens Ltd — Intern ID Card (PDF)")).toBe(
+      "Wartens Ltd — Intern ID Card"
+    );
+    expect(cleanDocumentTitle("ID Badge Image")).toBe("ID Badge");
+    expect(
+      cleanDocumentTitle("Internship Performance Letter (60 Days / 120 Hours)")
+    ).toBe("Internship Performance Letter (60 Days / 120 Hours)");
+    expect(
+      cleanDocumentTitle("Learning Agreement (WL/INT/AGR/2026/00934)")
+    ).toBe("Learning Agreement (WL/INT/AGR/2026/00934)");
+    expect(cleanDocumentTitle("docs/sub/Google Resume Document.pdf")).toBe(
+      "Google Resume"
+    );
+
+    const enrichedExperiences = enrichExperiencesWithSeed(
+      SEED_PORTFOLIO_DATA.experiences
+    );
+    const regularCerts = getRegularCertifications(
+      SEED_PORTFOLIO_DATA.certifications,
+      enrichedExperiences
+    );
+    // EDU TANTR course cert belongs to EDU TANTR internship, not duplicated in general certifications
+    expect(regularCerts.some((c) => c.id === "cert-edutantr-course")).toBe(false);
+    expect(regularCerts.some((c) => c.provider === "Infosys Springboard")).toBe(true);
+    expect(regularCerts.some((c) => c.provider === "Oracle")).toBe(true);
+    expect(regularCerts.some((c) => c.provider === "MongoDB University")).toBe(true);
+
+    const eduTantr = enrichedExperiences.find((e) => e.id === "exp-3");
+    expect(eduTantr).toBeTruthy();
+    const eduTantrSlug = getInternshipSlug(eduTantr!);
+    expect(eduTantrSlug).toBe("edu-tantr-full-stack-web-development-internship");
+
+    const eduDocs = getInternshipRelatedDocuments(
+      eduTantr!,
+      SEED_PORTFOLIO_DATA.certifications
+    );
+    expect(eduDocs.some((d) => d.nodeId === "7OwX3ZKY")).toBe(true);
+    expect(eduDocs.some((d) => d.nodeId === "XLoBkRSD")).toBe(true);
+    expect(eduDocs.some((d) => d.nodeId === "bPgxkRpa")).toBe(true);
+    expect(eduDocs.length).toBe(5);
+    for (const doc of eduDocs) {
+      expect(doc.title).not.toMatch(/\.(pdf|png|jpe?g|docx?)$/i);
+    }
+
+    expect(
+      fs.existsSync(
+        path.join(process.cwd(), "src/app/internships/[slug]/page.tsx")
+      )
+    ).toBe(true);
+    expect(
+      fs.existsSync(path.join(process.cwd(), "public/images/logos/instagram.svg"))
+    ).toBe(true);
+
+    const parsedProfileEmptyIg = profileUpdateSchema.safeParse({
+      ...SEED_PORTFOLIO_DATA.profile,
+      instagram_username: "@gokul_dev",
+      instagram_url: "",
+    });
+    expect(parsedProfileEmptyIg.success).toBe(true);
+    if (parsedProfileEmptyIg.success) {
+      expect(parsedProfileEmptyIg.data.instagram_username).toBe("@gokul_dev");
+      expect(parsedProfileEmptyIg.data.instagram_url).toBeNull();
+    }
+
+    const parsedProfileFullIg = profileUpdateSchema.safeParse({
+      ...SEED_PORTFOLIO_DATA.profile,
+      instagram_username: "gokul_dev",
+      instagram_url: "https://instagram.com/gokul_dev",
+    });
+    expect(parsedProfileFullIg.success).toBe(true);
+
+    const pdfViewerSource = fs.readFileSync(
+      path.join(process.cwd(), "src/components/ui/PdfAsImagesViewer.tsx"),
+      "utf8"
+    );
+    const contactSource = fs.readFileSync(
+      path.join(process.cwd(), "src/components/sections/ContactSection.tsx"),
+      "utf8"
+    );
+    const librarySource = fs.readFileSync(
+      path.join(process.cwd(), "src/components/sections/DigitalLibrarySection.tsx"),
+      "utf8"
+    );
+    const modalSource = fs.readFileSync(
+      path.join(process.cwd(), "src/components/sections/LibraryPreviewModal.tsx"),
+      "utf8"
+    );
+    const homePageSource = fs.readFileSync(
+      path.join(process.cwd(), "src/app/page.tsx"),
+      "utf8"
+    );
+    const footerSource = fs.readFileSync(
+      path.join(process.cwd(), "src/components/layout/Footer.tsx"),
+      "utf8"
+    );
+
+    expect(pdfViewerSource).toContain("ZoomIn");
+    expect(pdfViewerSource).toContain("ZoomOut");
+    expect(pdfViewerSource).toContain("Next page");
+    expect(pdfViewerSource).toContain("Fullscreen");
+    expect(contactSource).toContain("data-instagram-pending");
+    expect(librarySource).toContain("DocumentThumbnail");
+    expect(librarySource).toContain("cleanDocumentTitle");
+    expect(modalSource).not.toContain("DOCUMENT IMAGE");
+    expect(homePageSource).not.toContain("DigitalLibrarySection");
+    expect(footerSource).toContain('href="/library"');
+    expect(
+      fs.existsSync(path.join(process.cwd(), "src/app/library/page.tsx"))
+    ).toBe(true);
   });
 });

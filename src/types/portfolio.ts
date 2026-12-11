@@ -45,6 +45,8 @@ export interface ProfileRecord {
   github_profile_url: string | null;
   github_verified: boolean;
   linkedin_url: string | null;
+  instagram_username?: string | null;
+  instagram_url?: string | null;
   is_published: boolean;
   updated_at?: string;
 }
@@ -103,13 +105,23 @@ export interface InternshipSupportingDoc {
 
 export interface ExperienceRecord {
   id: string;
+  slug?: string;
   organization: string;
   role_title: string;
   entry_type: ExperienceEntryType;
   location_mode: string | null;
   period_label: string;
+  start_date?: string | null;
+  end_date?: string | null;
+  duration_label?: string | null;
+  status_label?: string | null;
+  logo_url?: string | null;
   description: string | null;
   project_reference: string | null;
+  responsibilities?: string[];
+  technologies?: string[];
+  skills_gained?: string[];
+  learning_outcomes?: string[];
   slot_label?: string | null;
   certificate_node_id?: string | null;
   certificate_file_name?: string | null;
@@ -130,6 +142,8 @@ export interface CertificationRecord {
   mega_node_id?: string | null;
   preview_kind?: "image" | "pdf" | "none";
   file_name?: string | null;
+  internship_id?: string | null;
+  is_internship_certificate?: boolean;
   verification_status: VerificationStatus;
   category: string;
   display_order: number;

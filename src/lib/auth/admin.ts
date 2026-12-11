@@ -142,6 +142,18 @@ export async function requireAdminSession() {
   };
 }
 
+export async function resolveAdminSupabaseClient(
+  authMethod: "firebase" | "supabase" | null
+) {
+  if (!authMethod) return null;
+  if (authMethod === "firebase") {
+    // Only use privileged service-role / secret client when authenticated via Firebase;
+    // falling back to the unauthenticated anon client would trigger RLS write rejections.
+    return createServiceSupabaseClient();
+  }
+  return await createServerSupabaseClient();
+}
+
 export async function verifyAdminApiRequest() {
   const session = await getAdminSession();
   if (!session.configured) {
@@ -163,11 +175,7 @@ export async function verifyAdminApiRequest() {
     return { ok: false as const, status: 401, error: "Authentication required." };
   }
 
-  const supabase =
-    session.authMethod === "firebase"
-      ? (createServiceSupabaseClient() ??
-        (isSupabaseConfigured() ? await createServerSupabaseClient() : null))
-      : await createServerSupabaseClient();
+  const supabase = await resolveAdminSupabaseClient(session.authMethod);
 
   return {
     ok: true as const,

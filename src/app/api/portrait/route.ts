@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const CANDIDATE_FILES = [
+  "hero-portrait-foreground.png",
+  "hero-avatar.jpg",
   "portrait-cutout.png",
   "portrait-placeholder.webp",
   "portrait-placeholder.png",

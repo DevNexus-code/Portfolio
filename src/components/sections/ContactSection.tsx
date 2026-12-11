@@ -34,9 +34,25 @@ export function ContactSection({ profile }: ContactSectionProps) {
   }, []);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{
-    type: "success" | "error";
+    type: "success" | "warning" | "error";
     text: string;
+    mailtoUrl?: string;
   } | null>(null);
+
+  const buildDirectMailtoHref = () => {
+    const cleanSubject = subject.trim() || "Portfolio Contact Inquiry";
+    const bodyLines = [
+      senderName.trim() ? `From: ${senderName.trim()}` : "",
+      senderEmail.trim() ? `Email: ${senderEmail.trim()}` : "",
+      "",
+      message.trim(),
+    ]
+      .filter((line, idx, arr) => line !== "" || (idx > 0 && arr[idx - 1] !== ""))
+      .join("\n");
+    return `mailto:${encodeURIComponent(profile.email)}?subject=${encodeURIComponent(
+      `[Portfolio] ${cleanSubject}`
+    )}&body=${encodeURIComponent(bodyLines)}`;
+  };
 
   const safeLinkedIn = isAllowedHref(profile.linkedin_url)
     ? profile.linkedin_url
@@ -44,6 +60,15 @@ export function ContactSection({ profile }: ContactSectionProps) {
   const safeGitHub = isAllowedHref(profile.github_profile_url)
     ? profile.github_profile_url
     : null;
+  const safeInstagram = isAllowedHref(profile.instagram_url)
+    ? profile.instagram_url
+    : null;
+  const rawInstagramUser = (profile.instagram_username ?? "").trim();
+  const displayInstagramHandle = rawInstagramUser
+    ? rawInstagramUser.startsWith("@")
+      ? rawInstagramUser
+      : `@${rawInstagramUser}`
+    : "Instagram (@username)";
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -98,24 +123,38 @@ export function ContactSection({ profile }: ContactSectionProps) {
           type: "error",
           text:
             json.error ||
-            "Unable to send message right now. Please reach out directly by email.",
+            "Unable to send message right now. Please use Direct Email below.",
+          mailtoUrl: buildDirectMailtoHref(),
         });
         setSubmitting(false);
         return;
       }
 
-      setFeedback({
-        type: "success",
-        text: json.message || "Message sent successfully.",
-      });
-      setSenderName("");
-      setSenderEmail("");
-      setSubject("");
-      setMessage("");
+      if (json.emailForwarded === true) {
+        setFeedback({
+          type: "success",
+          text:
+            json.message ||
+            `Message sent directly to ${profile.email} and saved!`,
+        });
+        setSenderName("");
+        setSenderEmail("");
+        setSubject("");
+        setMessage("");
+      } else {
+        setFeedback({
+          type: "warning",
+          text:
+            json.message ||
+            `Message saved to Admin Inbox, but direct server email forwarding is not active yet. Click below to send directly via your email app:`,
+          mailtoUrl: buildDirectMailtoHref(),
+        });
+      }
     } catch {
       setFeedback({
         type: "error",
-        text: "Network error while sending message. Please try emailing directly.",
+        text: "Network error while sending message. You can send it directly with your email app below.",
+        mailtoUrl: buildDirectMailtoHref(),
       });
     } finally {
       setSubmitting(false);
@@ -130,7 +169,7 @@ export function ContactSection({ profile }: ContactSectionProps) {
             <SectionHeading
               eyebrow="Contact"
               title="CONTACT ME"
-              description="Connect directly via GitHub, LinkedIn, Gmail, phone, or send a direct message."
+              description="Connect directly via GitHub, LinkedIn, Instagram, email, phone, or send a direct message."
             />
             <button
               type="button"
@@ -190,6 +229,7 @@ export function ContactSection({ profile }: ContactSectionProps) {
                           alt=""
                           width={18}
                           height={18}
+                          unoptimized
                           className="h-4.5 w-4.5 opacity-80"
                         />
                         <ExternalLink className="h-3.5 w-3.5 text-[#9AA7B8]" aria-hidden="true" />
@@ -212,6 +252,7 @@ export function ContactSection({ profile }: ContactSectionProps) {
                             alt=""
                             width={20}
                             height={20}
+                            unoptimized
                             className="h-5 w-5"
                           />
                         </span>
@@ -228,31 +269,88 @@ export function ContactSection({ profile }: ContactSectionProps) {
                     </a>
                   )}
 
-                  {/* Gmail Card */}
+                  {/* Instagram Profile Card (clickable when URL is configured; safe username display without broken link when empty) */}
+                  {safeInstagram ? (
+                    <a
+                      href={safeInstagram}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[#94B3D6]/18 bg-[#101622] p-3.5 transition-colors hover:border-[#E1306C]/50"
+                    >
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <span className="flex h-10.5 w-10.5 shrink-0 items-center justify-center rounded-full border border-[#E1306C]/35 bg-[#E1306C]/12">
+                          <Image
+                            src="/images/logos/instagram.svg"
+                            alt=""
+                            width={20}
+                            height={20}
+                            loading="eager"
+                            unoptimized
+                            className="h-5 w-5"
+                          />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[#F472B6]">
+                            Instagram
+                          </p>
+                          <p className="truncate text-sm font-semibold text-[#F4F7FB]">
+                            {displayInstagramHandle}
+                          </p>
+                        </div>
+                      </div>
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#9AA7B8]" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <div
+                      data-instagram-pending="true"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[#94B3D6]/15 bg-[#101622]/75 p-3.5"
+                    >
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <span className="flex h-10.5 w-10.5 shrink-0 items-center justify-center rounded-full border border-[#E1306C]/30 bg-[#E1306C]/10">
+                          <Image
+                            src="/images/logos/instagram.svg"
+                            alt=""
+                            width={20}
+                            height={20}
+                            loading="eager"
+                            unoptimized
+                            className="h-5 w-5"
+                          />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[#F472B6]">
+                            Instagram
+                          </p>
+                          <p className="truncate text-sm font-semibold text-[#DCE7F5]">
+                            {displayInstagramHandle}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="shrink-0 rounded-full border border-[#94B3D6]/20 bg-[#0B101B] px-2.5 py-0.5 font-mono-tech text-[10px] text-[#9AA7B8]">
+                        URL configurable
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Email Card */}
                   <a
                     href={`mailto:${profile.email}`}
                     className="flex items-center justify-between gap-3 rounded-xl border border-[#94B3D6]/18 bg-[#101622] p-3.5 transition-colors hover:border-[#39DDF5]/50"
                   >
                     <div className="flex min-w-0 items-center gap-3.5">
-                      <span className="flex h-10.5 w-10.5 shrink-0 items-center justify-center rounded-full border border-[#94B3D6]/20 bg-white/95">
-                        <Image
-                          src="/images/logos/gmail.svg"
-                          alt=""
-                          width={20}
-                          height={20}
-                          className="h-5 w-5"
-                        />
+                      <span className="flex h-10.5 w-10.5 shrink-0 items-center justify-center rounded-full border border-[#39DDF5]/35 bg-[#39DDF5]/12 text-[#39DDF5]">
+                        <Mail className="h-4.5 w-4.5" aria-hidden="true" />
                       </span>
                       <div className="min-w-0">
                         <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[#9AA7B8]">
-                          Gmail
+                          Email
                         </p>
                         <p className="break-all text-sm font-semibold text-[#F4F7FB] sm:truncate">
                           {profile.email}
                         </p>
                       </div>
                     </div>
-                    <Mail className="h-3.5 w-3.5 shrink-0 text-[#39DDF5]" aria-hidden="true" />
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#39DDF5]" aria-hidden="true" />
                   </a>
 
                   {/* Phone Call Card */}
@@ -285,7 +383,7 @@ export function ContactSection({ profile }: ContactSectionProps) {
                         Location
                       </p>
                       <p className="text-sm font-medium text-[#F4F7FB]">
-                        Tirupattur, Tamil Nadu, India
+                        {profile.location || "Bengaluru, Karnataka, India, 560100"}
                       </p>
                     </div>
                   </div>
@@ -300,12 +398,18 @@ export function ContactSection({ profile }: ContactSectionProps) {
                 noValidate
                 className="nexus-card min-w-0 rounded-2xl p-5 sm:p-8"
               >
-                <h3 className="font-display text-lg font-bold text-[#F4F7FB]">
-                  Send a Message
-                </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-display text-lg font-bold text-[#F4F7FB]">
+                    Send a Message
+                  </h3>
+                  <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#39DDF5]/30 bg-[#39DDF5]/10 px-2.5 py-1 font-mono-tech text-[11px] text-[#39DDF5]">
+                    <Mail className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate">Direct to {profile.email}</span>
+                  </span>
+                </div>
                 <p className="mt-1 text-xs text-[#9AA7B8]">
-                  Share hiring inquiries, project discussions, or collaboration
-                  requests.
+                  Direct email delivery — share hiring inquiries, project
+                  discussions, or collaboration requests.
                 </p>
 
                 <div className="hidden" aria-hidden="true">
@@ -402,35 +506,58 @@ export function ContactSection({ profile }: ContactSectionProps) {
                 {feedback && (
                   <div
                     role={feedback.type === "error" ? "alert" : "status"}
-                    className={`mt-4 flex items-start gap-2.5 rounded-lg border px-4 py-3 text-xs ${
+                    className={`mt-4 flex flex-col gap-2 rounded-lg border px-4 py-3 text-xs ${
                       feedback.type === "success"
                         ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-200"
-                        : "border-rose-400/35 bg-rose-500/10 text-rose-200"
+                        : feedback.type === "warning"
+                          ? "border-amber-400/35 bg-amber-500/10 text-amber-200"
+                          : "border-rose-400/35 bg-rose-500/10 text-rose-200"
                     }`}
                   >
-                    {feedback.type === "success" ? (
-                      <CheckCircle2
-                        className="mt-0.5 h-4 w-4 shrink-0"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <ShieldAlert
-                        className="mt-0.5 h-4 w-4 shrink-0"
-                        aria-hidden="true"
-                      />
+                    <div className="flex items-start gap-2.5">
+                      {feedback.type === "success" ? (
+                        <CheckCircle2
+                          className="mt-0.5 h-4 w-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <ShieldAlert
+                          className="mt-0.5 h-4 w-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>{feedback.text}</span>
+                    </div>
+                    {feedback.mailtoUrl && (
+                      <div className="pl-6">
+                        <a
+                          href={feedback.mailtoUrl}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-current/35 bg-black/25 px-3 py-1.5 font-semibold hover:bg-black/40"
+                        >
+                          <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Send via Email App ({profile.email})</span>
+                        </a>
+                      </div>
                     )}
-                    <span>{feedback.text}</span>
                   </div>
                 )}
 
-                <div className="mt-6 flex items-center justify-end">
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+                  <a
+                    href={buildDirectMailtoHref()}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9AA7B8] transition-colors hover:text-[#39DDF5]"
+                  >
+                    <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Or open in Email app</span>
+                  </a>
+
                   <button
                     type="submit"
                     disabled={submitting}
                     className="inline-flex items-center gap-2 rounded-lg bg-[#39DDF5] px-5 py-2.5 text-sm font-semibold text-[#080B12] transition-all hover:bg-[#5ce5f8] disabled:opacity-60 cursor-pointer"
                   >
                     <Send className="h-4 w-4" aria-hidden="true" />
-                    <span>{submitting ? "Sending..." : "Send Message"}</span>
+                    <span>{submitting ? "Sending to Email..." : "Send Message"}</span>
                   </button>
                 </div>
               </form>

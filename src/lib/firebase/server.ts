@@ -7,9 +7,10 @@ const GOOGLE_CERTS_URL =
 
 let certCache: { certs: Record<string, string>; expiresAt: number } | null =
   null;
+// Derive fallback secret deterministically without per-process IDs across serverless workers
 const runtimeFallbackSecret = createHmac("sha256", "portfolio-admin-runtime")
   .update(
-    `${process.env.FIREBASE_PROJECT_ID || ""}:${process.env.MEGA_PASSWORD || ""}:${process.pid}`
+    `${process.env.FIREBASE_PROJECT_ID || ""}:${process.env.NEXT_PUBLIC_FIREBASE_API_KEY || ""}:${process.env.FIREBASE_ADMIN_EMAIL || ""}:${process.env.MEGA_PASSWORD || ""}`
   )
   .digest("hex");
 
@@ -173,11 +174,6 @@ export async function createSignedFirebaseAdminCookie(
   return `hsc:${payloadB64}.${sig}`;
 }
 
-async function getCachedTimestamp() {
-  "use cache";
-  return Date.now();
-}
-
 export async function verifyFirebaseSessionCookie(rawCookie: string) {
   const authorizedEmail = getAuthorizedAdminEmail();
   if (!authorizedEmail) {
@@ -205,7 +201,7 @@ export async function verifyFirebaseSessionCookie(rawCookie: string) {
       email?: string;
       exp?: number;
     }>(payloadB64);
-    const now = Math.floor((await getCachedTimestamp()) / 1000);
+    const now = Math.floor(Date.now() / 1000);
     if (!payload.uid || !payload.email || !payload.exp || payload.exp <= now) {
       return { ok: false as const, reason: "invalid" };
     }

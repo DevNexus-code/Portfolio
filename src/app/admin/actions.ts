@@ -142,9 +142,17 @@ export async function updateProfileAction(
   }
 
   if (auth.supabase) {
-    const { error } = await auth.supabase
+    let { error } = await auth.supabase
       .from("profiles")
       .upsert({ slug: "primary", ...parsed.data }, { onConflict: "slug" });
+    if (error && error.message.includes("instagram_")) {
+      const legacyPayload = { ...parsed.data };
+      delete (legacyPayload as { instagram_username?: string | null }).instagram_username;
+      delete (legacyPayload as { instagram_url?: string | null }).instagram_url;
+      ({ error } = await auth.supabase
+        .from("profiles")
+        .upsert({ slug: "primary", ...legacyPayload }, { onConflict: "slug" }));
+    }
     if (error) return { ok: false, message: error.message };
   } else {
     await updateLocalStore((state) => {
@@ -344,7 +352,7 @@ export async function upsertExperienceAction(
   }
 
   const { id, ...rest } = parsed.data;
-  const res = await upsertRecordDual({
+  let res = await upsertRecordDual({
     supabase: auth.supabase,
     table: "experiences",
     localKey: "experiences",
@@ -353,7 +361,33 @@ export async function upsertExperienceAction(
     createMsg: "Experience entry created.",
     updateMsg: "Experience entry updated.",
   });
+  if (!res.ok && auth.supabase) {
+    const legacyPayload = {
+      organization: rest.organization,
+      role_title: rest.role_title,
+      entry_type: rest.entry_type,
+      location_mode: rest.location_mode,
+      period_label: rest.period_label,
+      description: rest.description,
+      project_reference: rest.project_reference,
+      display_order: rest.display_order,
+      is_published: rest.is_published,
+    };
+    res = await upsertRecordDual({
+      supabase: auth.supabase,
+      table: "experiences",
+      localKey: "experiences",
+      id,
+      data: legacyPayload,
+      createMsg: "Experience entry created.",
+      updateMsg: "Experience entry updated.",
+    });
+  }
   if (!res.ok) return res;
+  if (rest.slug) {
+    updateTag(`internship:${rest.slug}`);
+    revalidatePath(`/internships/${rest.slug}`);
+  }
   invalidatePortfolioCache();
   return res;
 }
@@ -391,15 +425,45 @@ export async function upsertCertificationAction(
   }
 
   const { id, ...rest } = parsed.data;
-  const res = await upsertRecordDual({
+  const normalizedData = {
+    ...rest,
+    internship_id: rest.internship_id || null,
+    is_internship_certificate:
+      Boolean(rest.internship_id) || Boolean(rest.is_internship_certificate),
+  };
+  let res = await upsertRecordDual({
     supabase: auth.supabase,
     table: "certifications",
     localKey: "certifications",
     id,
-    data: rest,
+    data: normalizedData,
     createMsg: "Certification created.",
     updateMsg: "Certification updated.",
   });
+  if (!res.ok && auth.supabase) {
+    const legacyPayload = {
+      title: rest.title,
+      provider: rest.provider,
+      issue_date: rest.issue_date,
+      valid_until: rest.valid_until,
+      credential_id: rest.credential_id,
+      credential_url: rest.credential_url,
+      certificate_image_url: rest.certificate_image_url,
+      verification_status: rest.verification_status,
+      category: rest.category,
+      display_order: rest.display_order,
+      is_published: rest.is_published,
+    };
+    res = await upsertRecordDual({
+      supabase: auth.supabase,
+      table: "certifications",
+      localKey: "certifications",
+      id,
+      data: legacyPayload,
+      createMsg: "Certification created.",
+      updateMsg: "Certification updated.",
+    });
+  }
   if (!res.ok) return res;
   invalidatePortfolioCache();
   return res;

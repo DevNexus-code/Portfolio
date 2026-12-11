@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
 
     return await serveApprovedMegaFileResponse(request, handle, mode);
   } catch {
-    return new Response("Unable to stream file from MEGA Cloud right now.", {
+    return new Response("Unable to stream file right now.", {
       status: 502,
     });
   }

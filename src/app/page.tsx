@@ -11,6 +11,10 @@ import { GitHubSection } from "@/components/sections/GitHubSection";
 import { ProjectsSection } from "@/components/sections/ProjectsSection";
 import { SkillsSection } from "@/components/sections/SkillsSection";
 import { getPortfolioData } from "@/lib/portfolio-data";
+import {
+  getRegularCertifications,
+  isPublicSkillAllowed,
+} from "@/lib/portfolio-enrichment";
 import { getSiteUrl } from "@/lib/supabase/config";
 
 export default async function HomePage() {
@@ -24,7 +28,13 @@ export default async function HomePage() {
   const sameAsLinks = [
     data.profile.linkedin_url,
     data.profile.github_verified ? data.profile.github_profile_url : null,
+    data.profile.instagram_url,
   ].filter((val): val is string => Boolean(val));
+
+  const regularCertifications = getRegularCertifications(
+    data.certifications,
+    data.experiences
+  );
 
   const personJsonLd = {
     "@context": "https://schema.org",
@@ -36,8 +46,9 @@ export default async function HomePage() {
     email: `mailto:${data.profile.email}`,
     address: {
       "@type": "PostalAddress",
-      addressLocality: "Tirupattur",
-      addressRegion: "Tamil Nadu",
+      addressLocality: "Bengaluru",
+      addressRegion: "Karnataka",
+      postalCode: "560100",
       addressCountry: "IN",
     },
     alumniOf: {
@@ -45,11 +56,7 @@ export default async function HomePage() {
       name: "Government Arts And Science College, Tirupattur (Thiruvalluvar University)",
     },
     knowsAbout: data.skills
-      .filter(
-        (s) =>
-          !/mega\s*cloud/i.test(s.name) &&
-          s.category.trim().toLowerCase() !== "cybersecurity"
-      )
+      .filter(isPublicSkillAllowed)
       .map((s) => s.name),
     sameAs: sameAsLinks,
   };
@@ -74,9 +81,15 @@ export default async function HomePage() {
         <AboutSection profile={data.profile} />
         <SkillsSection skills={data.skills} />
         <ProjectsSection projects={data.projects} />
-        <ExperienceSection experiences={data.experiences} />
+        <ExperienceSection
+          experiences={data.experiences}
+          certifications={data.certifications}
+        />
         <EducationSection education={data.education} />
-        <CertificationsSection certifications={data.certifications} />
+        <CertificationsSection
+          certifications={regularCertifications}
+          experiences={data.experiences}
+        />
         <GitHubSection
           profile={data.profile}
           siteSettings={data.siteSettings}

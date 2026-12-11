@@ -1,5 +1,11 @@
 import type { MetadataRoute } from "next";
 import { getPortfolioData } from "@/lib/portfolio-data";
+import {
+  enrichExperiencesWithSeed,
+  getCertificationSlug,
+  getInternshipSlug,
+  getRegularCertifications,
+} from "@/lib/portfolio-enrichment";
 import { getSiteUrl } from "@/lib/supabase/config";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -13,6 +19,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: project.is_featured ? 0.9 : 0.75,
   }));
 
+  const internshipRoutes: MetadataRoute.Sitemap = enrichExperiencesWithSeed(
+    data.experiences
+  )
+    .filter((exp) => exp.is_published !== false)
+    .map((exp) => ({
+      url: `${baseUrl}/internships/${getInternshipSlug(exp)}`,
+      lastModified: new Date(),
+      changeFrequency: "monthly",
+      priority: 0.8,
+    }));
+
+  const certificationRoutes: MetadataRoute.Sitemap = getRegularCertifications(
+    data.certifications,
+    data.experiences
+  ).map((cert) => ({
+    url: `${baseUrl}/certifications/${getCertificationSlug(cert)}`,
+    lastModified: new Date(),
+    changeFrequency: "monthly",
+    priority: 0.7,
+  }));
+
   return [
     {
       url: baseUrl,
@@ -23,5 +50,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 1,
     },
     ...projectRoutes,
+    ...internshipRoutes,
+    ...certificationRoutes,
   ];
 }

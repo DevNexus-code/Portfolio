@@ -22,9 +22,9 @@ const FOCUS_PILLARS = [
   },
   {
     icon: Database,
-    title: "Database Integration",
+    title: "Structured Data Engineering",
     detail:
-      "Relational modeling with MySQL, Oracle & PostgreSQL alongside document workflows in MongoDB & Firestore.",
+      "Relational schema design, query optimization, and structured transactional and document storage workflows.",
   },
   {
     icon: ShieldCheck,
@@ -70,7 +70,7 @@ export function AboutSection({ profile }: AboutSectionProps) {
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-md border border-[#94B3D6]/20 bg-[#101622] px-3 py-1 font-mono-tech text-[11px] text-[#9AA7B8]">
                   <MapPin className="h-3.5 w-3.5 text-[#39DDF5]" aria-hidden="true" />
-                  <span>Tirupattur, Tamil Nadu, India</span>
+                  <span>{profile.location || "Bengaluru, Karnataka, India, 560100"}</span>
                 </span>
               </div>
 

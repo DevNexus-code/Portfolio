@@ -74,20 +74,12 @@ export function AdminLoginForm({
       {!supabaseConfigured ? (
         <div className="mt-6 rounded-lg border border-amber-400/35 bg-amber-400/10 p-4 text-xs leading-relaxed text-amber-200">
           <p className="font-semibold text-amber-100">
-            Supabase Environment Not Configured
+            Admin Sign-In Unavailable
           </p>
           <p className="mt-1.5">
-            Set{" "}
-            <code className="rounded bg-black/40 px-1 py-0.5 font-mono-tech">
-              NEXT_PUBLIC_SUPABASE_URL
-            </code>{" "}
-            and{" "}
-            <code className="rounded bg-black/40 px-1 py-0.5 font-mono-tech">
-              NEXT_PUBLIC_SUPABASE_ANON_KEY
-            </code>{" "}
-            in <code className="font-mono-tech">.env.local</code>, apply the SQL
-            migrations, and register your owner account in{" "}
-            <code className="font-mono-tech">public.admin_users</code>.
+            Direct credential login is disabled until server authentication
+            environment configuration is active. Use the primary portfolio
+            owner sign-in instead.
           </p>
         </div>
       ) : (
@@ -98,8 +90,7 @@ export function AdminLoginForm({
               aria-hidden="true"
             />
             <span>
-              Protected by Supabase Auth &amp; PostgreSQL RLS. Public signup is
-              disabled.
+              Protected administrator access. Public signup is disabled.
             </span>
           </div>
 

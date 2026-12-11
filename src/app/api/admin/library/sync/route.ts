@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     const { data: sources, error: sourceErr } = await query;
     if (sourceErr) {
       return NextResponse.json(
-        { error: `Failed to read MEGA sources: ${sourceErr.message}` },
+        { error: `Failed to read library sources: ${sourceErr.message}` },
         { status: 500 }
       );
     }
@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
 
   if (sourceList.length === 0) {
     return NextResponse.json(
-      { error: "No active MEGA library sources configured to sync." },
+      { error: "No active library sources configured to sync." },
       { status: 400 }
     );
   }

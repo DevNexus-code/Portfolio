@@ -3,7 +3,11 @@ import { SEED_PORTFOLIO_DATA } from "@/data/seed-portfolio";
 import { getLocalPublicPortfolioBundle } from "@/lib/local-portfolio-store";
 import {
   enrichCertificationsWithSeed,
+  enrichExperiencesWithSeed,
   enrichProjectsWithSeed,
+  getCertificationSlug,
+  getInternshipSlug,
+  getRegularCertifications,
 } from "@/lib/portfolio-enrichment";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
@@ -137,27 +141,8 @@ export async function getPortfolioData(): Promise<PortfolioDataBundle> {
         rawProfile.resume_filename ?? SEED_PORTFOLIO_DATA.profile.resume_filename,
     };
 
-    const seedExpMap = new Map(
-      SEED_PORTFOLIO_DATA.experiences.map((e) => [
-        `${e.organization.toLowerCase()}::${e.role_title.toLowerCase()}`,
-        e,
-      ])
-    );
-    const dbExperiences = ((experiencesRes.data ?? []) as ExperienceRecord[]).map(
-      (exp) => {
-        const match = seedExpMap.get(
-          `${exp.organization.toLowerCase()}::${exp.role_title.toLowerCase()}`
-        );
-        return {
-          ...exp,
-          slot_label: exp.slot_label ?? match?.slot_label ?? null,
-          certificate_node_id:
-            exp.certificate_node_id ?? match?.certificate_node_id ?? null,
-          certificate_file_name:
-            exp.certificate_file_name ?? match?.certificate_file_name ?? null,
-          supporting_docs: exp.supporting_docs ?? match?.supporting_docs,
-        };
-      }
+    const dbExperiences = enrichExperiencesWithSeed(
+      (experiencesRes.data ?? []) as ExperienceRecord[]
     );
 
     const dbCerts = enrichCertificationsWithSeed(
@@ -218,4 +203,62 @@ export async function getAllPublishedProjectSlugs(): Promise<string[]> {
   return slugs.length > 0
     ? slugs
     : SEED_PORTFOLIO_DATA.projects.map((p) => p.slug);
+}
+
+export async function getInternshipBySlug(
+  slug: string
+): Promise<ExperienceRecord | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("portfolio", `internship:${slug}`);
+
+  const data = await getPortfolioData();
+  const all = enrichExperiencesWithSeed(data.experiences);
+  return all.find((exp) => getInternshipSlug(exp) === slug) ?? null;
+}
+
+export async function getAllPublishedInternshipSlugs(): Promise<string[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("portfolio");
+
+  const data = await getPortfolioData();
+  const all = enrichExperiencesWithSeed(data.experiences).filter(
+    (e) => e.is_published !== false && e.entry_type === "internship"
+  );
+  return all.length > 0
+    ? all.map((e) => getInternshipSlug(e))
+    : SEED_PORTFOLIO_DATA.experiences
+        .filter((e) => e.entry_type === "internship")
+        .map((e) => getInternshipSlug(e));
+}
+
+export async function getCertificationBySlug(
+  slug: string
+): Promise<CertificationRecord | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("portfolio", `certification:${slug}`);
+
+  const data = await getPortfolioData();
+  const regular = getRegularCertifications(data.certifications, data.experiences);
+  return (
+    regular.find((cert) => getCertificationSlug(cert) === slug || cert.id === slug) ??
+    null
+  );
+}
+
+export async function getAllPublishedCertificationSlugs(): Promise<string[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("portfolio");
+
+  const data = await getPortfolioData();
+  const regular = getRegularCertifications(data.certifications, data.experiences);
+  return regular.length > 0
+    ? regular.map((cert) => getCertificationSlug(cert))
+    : getRegularCertifications(
+        SEED_PORTFOLIO_DATA.certifications,
+        SEED_PORTFOLIO_DATA.experiences
+      ).map((cert) => getCertificationSlug(cert));
 }
