@@ -269,66 +269,64 @@ export function ContactSection({ profile }: ContactSectionProps) {
                     </a>
                   )}
 
-                  {/* Instagram Profile Card (clickable when URL is configured; safe username display without broken link when empty) */}
-                  {safeInstagram ? (
-                    <a
-                      href={safeInstagram}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-between gap-3 rounded-xl border border-[#94B3D6]/18 bg-[#101622] p-3.5 transition-colors hover:border-[#E1306C]/50"
-                    >
-                      <div className="flex min-w-0 items-center gap-3.5">
-                        <span className="flex h-10.5 w-10.5 shrink-0 items-center justify-center rounded-full border border-[#E1306C]/35 bg-[#E1306C]/12">
-                          <Image
-                            src="/images/logos/instagram.svg"
-                            alt=""
-                            width={20}
-                            height={20}
-                            loading="eager"
-                            unoptimized
-                            className="h-5 w-5"
-                          />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[#F472B6]">
-                            Instagram
-                          </p>
-                          <p className="truncate text-sm font-semibold text-[#F4F7FB]">
-                            {displayInstagramHandle}
-                          </p>
+                  {/* Instagram Profile Card */}
+                  {safeInstagram && (
+                    <div className="flex flex-col gap-3">
+                      <a
+                        href={safeInstagram}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-[#94B3D6]/18 bg-[#101622] p-3.5 transition-colors hover:border-[#E1306C]/50"
+                      >
+                        <div className="flex min-w-0 items-center gap-3.5">
+                          <span className="flex h-10.5 w-10.5 shrink-0 items-center justify-center rounded-full border border-[#E1306C]/35 bg-[#E1306C]/12">
+                            <Image
+                              src="/images/logos/instagram.svg"
+                              alt=""
+                              width={20}
+                              height={20}
+                              loading="eager"
+                              unoptimized
+                              className="h-5 w-5"
+                            />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[#F472B6]">
+                              Instagram
+                            </p>
+                            <p className="truncate text-sm font-semibold text-[#F4F7FB]">
+                              {displayInstagramHandle}
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#9AA7B8]" aria-hidden="true" />
-                    </a>
-                  ) : (
-                    <div
-                      data-instagram-pending="true"
-                      className="flex items-center justify-between gap-3 rounded-xl border border-[#94B3D6]/15 bg-[#101622]/75 p-3.5"
-                    >
-                      <div className="flex min-w-0 items-center gap-3.5">
-                        <span className="flex h-10.5 w-10.5 shrink-0 items-center justify-center rounded-full border border-[#E1306C]/30 bg-[#E1306C]/10">
-                          <Image
-                            src="/images/logos/instagram.svg"
-                            alt=""
-                            width={20}
-                            height={20}
-                            loading="eager"
-                            unoptimized
-                            className="h-5 w-5"
-                          />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[#F472B6]">
-                            Instagram
-                          </p>
-                          <p className="truncate text-sm font-semibold text-[#DCE7F5]">
-                            {displayInstagramHandle}
-                          </p>
+                        <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#9AA7B8]" aria-hidden="true" />
+                      </a>
+
+                      {/* Old Account Logo (Visible and clickable) */}
+                      <div className="flex items-center justify-between gap-3 rounded-xl border border-[#94B3D6]/18 bg-[#101622] p-3.5 transition-colors hover:border-[#E1306C]/50">
+                        <div className="flex min-w-0 items-center gap-3.5">
+                          <span className="flex h-10.5 w-10.5 shrink-0 items-center justify-center rounded-full border border-[#E1306C]/35 bg-[#E1306C]/12">
+                            <Image
+                              src="/images/logos/instagram-old.svg"
+                              alt=""
+                              width={20}
+                              height={20}
+                              loading="eager"
+                              unoptimized
+                              className="h-5 w-5"
+                            />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-mono-tech text-[10px] uppercase tracking-wider text-[#F472B6]">
+                              Old Instagram Account
+                            </p>
+                            <p className="truncate text-sm font-semibold text-[#F4F7FB]">
+                              {displayInstagramHandle}
+                            </p>
+                          </div>
                         </div>
+                        <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#9AA7B8]" aria-hidden="true" />
                       </div>
-                      <span className="shrink-0 rounded-full border border-[#94B3D6]/20 bg-[#0B101B] px-2.5 py-0.5 font-mono-tech text-[10px] text-[#9AA7B8]">
-                        URL configurable
-                      </span>
                     </div>
                   )}
 
