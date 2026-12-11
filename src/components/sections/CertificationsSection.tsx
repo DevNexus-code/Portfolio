@@ -1,17 +1,13 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import Link from "next/link";
 import { Search, X } from "lucide-react";
 import type { CertificationRecord, ExperienceRecord } from "@/types/portfolio";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Reveal } from "@/components/ui/Reveal";
 import { resolveCertificateLogo } from "@/lib/certification-logos";
 import { cleanDocumentTitle } from "@/lib/library-helpers";
-import {
-  getCertificationSlug,
-  getRegularCertifications,
-} from "@/lib/portfolio-enrichment";
+import { getRegularCertifications } from "@/lib/portfolio-enrichment";
 
 interface CertificationsSectionProps {
   certifications: CertificationRecord[];
@@ -113,12 +109,11 @@ export function CertificationsSection({
           {filtered.map((cert, index) => {
             const cleanTitle = cleanDocumentTitle(cert.title);
             const watermark = resolveCertificateLogo(cert);
-            const slug = getCertificationSlug(cert);
 
             return (
               <Reveal key={cert.id} delayMs={Math.min(index * 40, 280)}>
-                <Link
-                  href={`/certifications/${slug}`}
+                <a
+                  href={cert.credential_url || "#"}
                   aria-label={`View ${cleanTitle} certificate and details`}
                   className="nexus-card nexus-card-interactive group relative flex min-h-48 w-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl p-4 backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:border-[#39DDF5]/45 sm:min-h-52 sm:p-5"
                 >
@@ -153,7 +148,7 @@ export function CertificationsSection({
                       {cert.valid_until || cert.issue_date || cert.category}
                     </span>
                   </div>
-                </Link>
+                </a>
               </Reveal>
             );
           })}
